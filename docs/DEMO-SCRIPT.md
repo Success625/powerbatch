@@ -4,7 +4,7 @@ All values below were observed in the running production app at https://powerbat
 
 **Sample planning date:** the sample initialises with the current operational date in West Africa Time; **Reset sample** refreshes it to today. A saved workspace from an earlier date shows a notice offering Reset sample or Power & costs instead of silently reusing old dates.
 
-**Hosted demo access code:** on the hosted demo, the Incoming work panel automatically shows the **Demo access code** field. Enter the code shared in the submission notes (not stored in this repository) before clicking Extract. Local development with an empty `AI_DEMO_ACCESS_CODE` hides the field and needs no code. Manual entry, acceptance checks and planning work without any code.
+**Hosted demo is open:** no login or access code is required. Genuine AI extraction, manual entry, acceptance checks and planning are available directly at https://powerbatch.vercel.app. No access-code field is displayed.
 
 ## Reference scenario (3 sample orders)
 
@@ -19,20 +19,19 @@ All values below were observed in the running production app at https://powerbat
 
 ## Genuine AI intake + duration estimation + acceptance (4-order variant)
 
-1. In **Incoming work**, the **Demo access code** field is already visible on the hosted demo — enter the code shared in the submission notes (hidden locally).
-2. Click the example chip **Complete order** (message: “Good morning. Please print 50 copies of my 4-page project document. I need them by 12:30 this afternoon.”) and press **Extract order details**.
-3. The review dialog opens with a genuine GPT-6 Luna draft:
+1. In **Incoming work**, click the example chip **Complete order** (message: “Good morning. Please print 50 copies of my 4-page project document. I need them by 12:30 this afternoon.”) and press **Extract order details**. No access code is needed.
+2. The review dialog opens with a genuine GPT-6 Luna draft:
    - Name: Project Document; Job type: printing; Copies: 50; Pages per document: 4; Ready 09:00; Due today 12:30; Duration **25 min** auto-filled with formula: `5 min setup + 50 × 4 pages (200 pages) at 600 pages/hour = 25 min`.
-4. Show the editable override: change duration to 35 → estimate note switches to “Using your duration of 35 min… machine estimate 25 min” with **Use 25 min estimate**. Click it to return to 25.
-5. Show the acceptance card: **Can accept · Works on confirmed power · Existing plan still uses expected grid power · Cheapest plan uses expected grid; confirmed power also works**. Headline “Yes — this order fits today.” Project Document 9:30–9:55 on generator; on-time orders 4/4; extra estimated energy cost **+₦750** (confirmed-power estimate ₦2,700 → ₦3,450); earliest feasible completion 9:00–9:25; no existing deadlines affected.
-6. Click **Add 1 order & update plan**. The view scrolls to Today’s schedule; 4 pending; hero savings recalculated for the new workload: **₦1,500** (immediate **₦3,450** vs plan **₦1,950**), **4/4** on time; schedule: Urgent 09:00–09:30 Generator, Project Document 09:30–09:55 Generator, Project handouts 11:00–11:40 Expected grid, Bulk photocopies 11:40–12:00 Expected grid.
-7. **Complete urgent work** → clock 9:30, 3 pending / 1 finished.
-8. **Still no power** → clock 11:00; remaining three jobs on generator:
+3. Show the editable override: change duration to 35 → estimate note switches to “Using your duration of 35 min… machine estimate 25 min” with **Use 25 min estimate**. Click it to return to 25.
+4. Show the acceptance card: **Can accept · Works on confirmed power · Existing plan still uses expected grid power · Cheapest plan uses expected grid; confirmed power also works**. Headline “Yes — this order fits today.” Project Document 9:30–9:55 on generator; on-time orders 4/4; extra estimated energy cost **+₦750** (confirmed-power estimate ₦2,700 → ₦3,450); earliest feasible completion 9:00–9:25; no existing deadlines affected.
+5. Click **Add 1 order & update plan**. The view scrolls to Today’s schedule; 4 pending; hero savings recalculated for the new workload: **₦1,500** (immediate **₦3,450** vs plan **₦1,950**), **4/4** on time; schedule: Urgent 09:00–09:30 Generator, Project Document 09:30–09:55 Generator, Project handouts 11:00–11:40 Expected grid, Bulk photocopies 11:40–12:00 Expected grid.
+6. **Complete urgent work** → clock 9:30, 3 pending / 1 finished.
+7. **Still no power** → clock 11:00; remaining three jobs on generator:
    - Project handouts 11:00–11:40
    - Project Document 11:40–12:05
    - Bulk photocopies 12:05–12:25
    Costs **₦3,450 / ₦3,450**; no cost difference; **4/4** on time; 115 generator minutes including finished work; includes ₦900 finished cost. Savings figure is gone (no stale ₦1,500).
-9. **Reset sample** restores the reference scenario (₦2,700 / ₦1,200, 3/3, ₦1,500 potential saving).
+8. **Reset sample** restores the reference scenario (₦2,700 / ₦1,200, 3/3, ₦1,500 potential saving).
 
 ## Extra AI messages to demonstrate honest extraction
 

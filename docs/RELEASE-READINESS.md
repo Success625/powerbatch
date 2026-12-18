@@ -3,7 +3,7 @@
 **Date:** 18 Dec 2026 (evening)
 **Repository:** private `Success625/powerbatch`, branch `main`
 **Production URL:** https://powerbatch.vercel.app
-**Code commit:** `996dd7b` (final release readiness; previous production code `d070788`, history through `4f76482`; final docs/screenshots/test commit follows)
+**Code commit:** `07ac738` (ungated public demo; history through `996dd7b` and `db4e35c`; final docs/screenshots/test commit follows)
 **Browser:** Playwright-driven HeadlessChrome 158 on Linux, dev and hosted production
 
 ## 1. Stack and architecture
@@ -74,9 +74,10 @@ An independent read-only UX review subagent evaluated the complete journey. Mate
 ## 6. Deployment and safeguards
 
 - Vercel project `powerbatch` created under `success-projects-f37140dc`, linked to GitHub `Success625/powerbatch`, Next.js framework preset, Node 24.x.
-- Env vars configured Production + Preview: `OPENAI_API_KEY`, `OPENAI_MODEL=gpt-6-luna`, `OPENAI_REASONING_EFFORT=low`, `AI_DEMO_ACCESS_CODE`, `AI_RATE_LIMIT_MAX=8`, `AI_RATE_LIMIT_WINDOW_SECONDS=600`, `AI_DAILY_REQUEST_CAP=120`.
-- **Access gate:** when `AI_DEMO_ACCESS_CODE` is set, `/api/extract-orders` requires matching `x-demo-access-code` (constant-time hash comparison) after request validation and rate-limit check; returns 401 `access_denied` with manual fallback copy. UI has an expandable Demo access code field (saved in localStorage); on access error it opens the field and offers manual entry. Planner, manual entry and acceptance checks work without a code.
-- **Rate limiter limitation:** in-memory sliding window per client IP + daily cap per server instance; not a global quota across serverless instances or cold starts. Documented honestly in README, state doc and this report. Access code + Vercel platform are the additional public-demo safeguards. A distributed limiter would require shared storage (not added).
+- Env vars configured Production + Preview: `OPENAI_API_KEY`, `OPENAI_MODEL=gpt-6-luna`, `OPENAI_REASONING_EFFORT=low`, `AI_RATE_LIMIT_MAX=8`, `AI_RATE_LIMIT_WINDOW_SECONDS=600`, `AI_DAILY_REQUEST_CAP=120`. `AI_DEMO_ACCESS_CODE` was **removed** from Production and Preview so the demo is open to judges.
+- **Optional access gate (retained, currently disabled):** the route/UI implementation remains for future deployments: when `AI_DEMO_ACCESS_CODE` is set, requests require matching `x-demo-access-code` (constant-time hash comparison) and the UI shows a code field. With the variable unset, the field and any access-code control are not rendered and requests are accepted without a code. Manual entry, acceptance checks and planning are never gated.
+- **Active public-demo safeguards:** request-size/schema validation, 20s provider timeout, zero retries, 1,500-token completion ceiling, strict structured output, `store:false`, server-only API key, manual fallback, and in-memory per-IP sliding window + daily cap.
+- **Rate limiter limitation:** in-memory sliding window per client IP + daily cap per server instance; not a global quota across serverless instances or cold starts. Documented honestly in README, state doc and this report. The current public demo relies on validation/token/time limits, the best-effort limiter and Vercel platform protections; a distributed limiter would require shared storage (not added).
 - Public production URL returned 200 without authentication; security headers verified (`nosniff`, `DENY`, referrer, permissions, HSTS via Vercel, no `X-Powered-By`).
 
 ## 7. Hosted end-to-end results (production URL)
@@ -99,7 +100,7 @@ Captured from production `https://powerbatch.vercel.app`:
 
 ## 8b. Final release-readiness verification (feature freeze, code `996dd7b`)
 
-- **Hosted demo access discoverability:** `app/page.tsx` passes only the boolean gate-enabled state. Hosted production now renders the **Demo access code (required on this hosted demo)** field expanded by default above Extract order details, with helper copy pointing to manual entry/planning alternatives. Locally the field stays hidden behind the optional toggle. Verified in hosted HTML and browser; code value remains only in Vercel env and owner handoff, not in the repository.
+- **Hosted demo is ungated (final state):** `AI_DEMO_ACCESS_CODE` was removed from Vercel Production/Preview and the UI no longer renders an access-code field or control when gating is disabled (`aiGateEnabled:false`). Hosted HTML contains zero “Demo access code” strings/inputs; fresh visitors see the extraction controls directly.
 - **Planning date:** fresh hosted sample showed “Fri, 18 Dec 2026” matching today's West Africa date; unit test verifies WAT midnight rollover selects 19 Dec for a 00:01 WAT instant. Stale saved workspace (simulated 17 Dec) displayed the honest notice with Reset sample / Power & costs actions; reset restored 18 Dec and cleared the notice.
 - **Owner transition:** footer **Start fresh for my shop** verified in local browser: confirmation copy lists what clears/keeps; confirming cleared sample jobs/completed, set sample false, removed the Sample badge, and opened Power & costs focused on business name. Renamed to “Ada Prints & Copy”, added a 20 copies × 2 pages order (10 min estimate, acceptance Can accept), persisted across reload, and Reset sample restored Tanke Print Studio / ₦2,700 / ₦1,200. Pure `createFreshWorkspace` covered by test.
 - **Hosted re-verification after change (production URL):** fresh sample ₦2,700/₦1,200, ₦1,500 potential saving, gate field visible with helper; live GPT-6 Luna extraction in **3.34s** returned Project Document, 50 copies, 4 pages, due 12:30, 25 min estimate; acceptance Can accept with confirmed-power alternative; adding produced 4 jobs, **₦3,450/₦1,950**, ₦1,500 saving, 4/4 on time; Finish Urgent + Still no power produced rows 11:00–11:40, 11:40–12:05, 12:05–12:25 Generator, **₦3,450/₦3,450**, no saving, 4/4; Reset restored ₦2,700/₦1,200; zero console errors. API unauthorised request remains 401 access_denied.
@@ -107,9 +108,17 @@ Captured from production `https://powerbatch.vercel.app`:
 - **Checks:** `npm test` 65/65, `npm run typecheck` exit 0, `npm run build` exit 0.
 - **Deployment:** final docs/test commit pushed to `main`; Vercel Git integration builds and aliases production; verified deployed content matches the new release markers (gate field, Start fresh, Reproducible example).
 
+## 8c. Public demo security remediation and final hosted verification (`07ac738`)
+
+- **Disclosure found:** pre-publication scan found the formerly configured demo access code visible in current tracked screenshots `desktop-after-ai-order.png` and `desktop-after-grid-failure.png`, and in historical screenshot blobs from `41ee2e0`/`db4e35c`. Repository was kept private; no history rewrite performed.
+- **Remediation:** `AI_DEMO_ACCESS_CODE` removed from Vercel Production and Preview; code implementation retained but disabled and access-code UI hidden when disabled (`07ac738`). All six older deployment URLs were confirmed protected by Vercel Authentication, then deleted; only the current production deployment remains. Old exposed code is permanently invalid (no configured gate accepts it; old deployments removed/404). Screenshots regenerated from the ungated production app and visually inspected — no access-code field, value or text anywhere; current tracked images clean.
+- **Secret scan:** full Git-history text scan across all commits found no API keys, deployment tokens, JWTs or private keys; only harmless matches (`OPENAI_API_KEY === 'string'` comparison and fake test fixture `sk-test-secret-value-123`). No `.env.local` ever tracked; only `.env.example`. Known retired code remains only in historical screenshot blobs (per owner decision to preserve history once invalidated).
+- **Hosted verification after remediation (fresh unauthenticated visitor, production URL):** body contains no “access code” text and 0 code inputs; sample shows today's WAT date, **₦2,700/₦1,200**, **₦1,500** potential saving, **3/3**; direct API POST with no code returned **200** live GPT-6 Luna extraction. UI live extraction in **3.39s** returned Project Document, 50 copies, 4 pages, due 12:30 today, **25 min** machine estimate; acceptance **Can accept**, confirmed-power estimate ₦2,700 → ₦3,450 (+₦750); added → 4 jobs, **₦3,450/₦1,950**, **4/4**; Finish Urgent + Still no power → rows 11:00–11:40, 11:40–12:05, 12:05–12:25 Generator, **₦3,450/₦3,450**, **4/4**; Reset restored ₦2,700/₦1,200; zero console errors. Screenshots regenerated.
+- **Safeguards review:** with gating intentionally off, public exposure is bounded by strict input/schema validation, 1,500-token ceiling, 20s timeout, zero retries, `store:false`, server-only key, manual fallback, and best-effort per-IP (8/10min) + daily (120/instance) limits. These are documented as non-global; no extra infrastructure/dependencies introduced.
+
 ## 9. Residual risks and limits
 
-- In-memory limiter is per instance, not guaranteed global; demo code is a shared gate, not authentication.
+- In-memory limiter is per instance, not guaranteed global; the public demo is intentionally ungated for judge access, with the optional gate retained only for future deployments.
 - Live model output can vary slightly; strict schema + deterministic validation + owner confirmation protect against invented values; the prompt was verified across the representative set.
 - Estimator uses one throughput for all job types (including binding) unless owner overrides; no finishing-operation model.
 - Browser verification Chromium-only; no Firefox/Safari/physical devices.

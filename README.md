@@ -5,7 +5,7 @@ PowerBatch is an energy-aware production planner for small printing and photocop
 
 The demonstration uses a fictional shop, **Tanke Print Studio** in Ilorin, with synthetic orders only. PowerBatch does not forecast electricity, control a generator, claim measured savings or use real customer data.
 
-**Live demo:** https://powerbatch.vercel.app — the planner, manual entry and order acceptance work without a code. On the hosted demo, the Incoming work panel automatically shows the **Demo access code** field; judges enter the lightweight code shared in the submission notes (configured server-side via `AI_DEMO_ACCESS_CODE`, never stored in the repository).
+**Live demo:** https://powerbatch.vercel.app — open to judges with no login or access code. Genuine AI extraction, manual entry, order acceptance checks and deterministic planning all work directly in the hosted app.
 
 ## Stack and architecture
 
@@ -41,7 +41,7 @@ Without `OPENAI_API_KEY`, the planner, manual order entry, production-time estim
 | `OPENAI_API_KEY` | For AI intake | Server-side OpenAI key. Never prefix with `NEXT_PUBLIC_`; never commit or log it. |
 | `OPENAI_MODEL` | No | Model for structured extraction. Defaults to `gpt-6-luna` (GPT-6 Luna). |
 | `OPENAI_REASONING_EFFORT` | No | Low-latency reasoning setting. Defaults to `low` for GPT-6 Luna; supported: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. Not sent to non-Luna models unless explicitly set. |
-| `AI_DEMO_ACCESS_CODE` | No (set on hosted demo) | When set, the incoming-order panel automatically shows a **Demo access code** field and AI extraction requests must include that code. Empty locally disables the gate. Manual entry, acceptance checks and planning are never gated. Never commit the code. |
+| `AI_DEMO_ACCESS_CODE` | No (unset on hosted demo) | Optional future-use gate. When set, the Incoming work panel shows a code field and AI requests must include that code; when unset, the field is not displayed and the gate is disabled (current hosted demo). Manual entry, acceptance checks and planning are never gated. Never commit a real code value. |
 | `AI_RATE_LIMIT_MAX` | No | Best-effort requests allowed per client per window (default `8`). |
 | `AI_RATE_LIMIT_WINDOW_SECONDS` | No | Rate-limit window in seconds (default `600`). |
 | `AI_DAILY_REQUEST_CAP` | No | Best-effort daily cap per server instance (default `120`). |
@@ -97,8 +97,8 @@ The estimator is deterministic and lives in `lib/estimator.ts`.
 - Output schema captures name, customer, job type, copies, pages per document, explicit duration (only if stated), deadline, earliest start and notes. Missing fields are derived deterministically server-side, not trusted from the model.
 - Relative dates resolve against the operational date/time in `Africa/Lagos`. “Tomorrow” resolves to tomorrow; vague periods such as “this afternoon” keep the date but leave the clock time null.
 - The route uses `chat.completions.parse` + `zodResponseFormat` with `store: false`, no `temperature` (Luna only supports its default), 20s timeout, zero retries and a 1,500-token ceiling. GPT-6 Luna uses `reasoning_effort: 'low'`.
-- **Demo access gate:** when `AI_DEMO_ACCESS_CODE` is configured, a matching `x-demo-access-code` header is required (constant-time comparison); otherwise the route returns `401 access_denied` with manual fallback copy. The ordinary planner and manual workflow are not gated.
-- **Rate limits:** in-memory sliding window per client IP plus a daily cap are applied before the provider call. This is best-effort **per server instance only**; serverless scale-out can create multiple counters and cold starts reset them, so it is not a guaranteed global cap. The access gate and Vercel platform limits are the additional safeguards for the public demo.
+- **Optional demo access gate (retained, currently disabled):** when `AI_DEMO_ACCESS_CODE` is configured, a matching `x-demo-access-code` header is required (constant-time comparison); otherwise the route returns `401 access_denied` with manual fallback copy, and the UI shows the code field. The hosted demo has this variable removed, so no code field is displayed and AI extraction is open to judges.
+- **Active public-demo safeguards:** server-side request validation (message ≤2,000 characters, validated shop context), in-memory sliding-window rate limit per client IP (default 8 requests / 10 minutes) plus a per-instance daily cap (default 120), 20-second provider timeout, zero retries, 1,500-token completion ceiling, strict structured output, `store: false`, server-only API key, and a manual-entry fallback on any AI failure. The in-memory limiter is best-effort **per server instance only**; serverless scale-out can create multiple counters and cold starts reset them, so it is not a guaranteed global cap. The current demo intentionally relies on these limits plus Vercel platform protections rather than a login or access code.
 
 ## Persistence
 
@@ -133,6 +133,6 @@ The reproducible demo sequence with actual observed values is in `docs/DEMO-SCRI
 
 - Single workstation, single day, non-preemptive work, constant hourly rates, one editable expected window in the UI and up to eight pending jobs.
 - AI extraction requires network access and a configured key; it never adds orders automatically or makes scheduling decisions. Live model output can vary slightly; all values are schema-checked and owner-reviewed.
-- The demo access code is a lightweight shared gate, not user authentication; the in-memory limiter is not a distributed quota.
+- The hosted demo is intentionally open for judging; its protection is limited to validation, token/time ceilings and best-effort in-memory rate limits (not a distributed quota or authenticated gate). The optional access-code mechanism remains available for future deployments but is disabled on the current demo.
 - Browser-local persistence is per device/browser and is not synced.
 - Costs and savings are estimates under stated assumptions; no real customer research, savings or production pilots are claimed.
