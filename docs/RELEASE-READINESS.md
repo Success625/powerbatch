@@ -1,10 +1,26 @@
 # Release readiness report — PowerBatch
 
-**Date:** 18 Dec 2026 (evening)
-**Repository:** private `Success625/powerbatch`, branch `main`
-**Production URL:** https://powerbatch.vercel.app
-**Code commit:** `07ac738` (ungated public demo; history through `996dd7b` and `db4e35c`; final docs/screenshots/test commit follows)
-**Browser:** Playwright-driven HeadlessChrome 158 on Linux, dev and hosted production
+**Final submission release:** `v1.1.0` (tag on the final verified commit; runtime code finalized in `f51e421`, documentation/screenshots through `42c7ae6` plus the final documentation-readiness commit)
+
+**Repository:** public [Success625/powerbatch](https://github.com/Success625/powerbatch), branch `main`
+
+**Production URL:** https://powerbatch.vercel.app — public, no login or access code
+
+**Browser verification:** Chromium via Playwright; earlier v1.0 runs used HeadlessChrome 158
+
+## Current release status — v1.1 (18 Dec 2026)
+
+- **Delivered and feature-frozen:** intelligent order negotiation with validated alternative deadlines and editable customer replies; proactive power-contingency comparison with latest safe generator start; installable offline PWA with manual fallback for AI.
+- **Automated checks:** `npm test` **104/104 pass**, `npm run typecheck` exit 0, `npm run build` exit 0. Production routes: `/`, `/api/extract-orders`, `/icon.svg`, `/manifest.webmanifest`.
+- **Hosted production verification:** P0 workflow **11/11 PASS** and offline workflow **15/15 PASS** in Chromium with zero page/console errors. Genuine GPT-6 Luna extraction through the hosted UI returned Project Document (100 copies × 12 pages, 125 min, due 10:45) in **5.89 s** and produced the validated 11:35 am alternative. Offline reload/new tab were served by the service worker (`fromServiceWorker: true`), cache audit found 15 shell entries and zero `/api/`, RSC or customer-message entries, and installability errors were empty.
+- **Public demo is ungated:** no login or access code is configured, shown or required. The optional future gate path remains disabled in code and is not part of the judge flow.
+- **Repository and documentation:** repository is public; judge README, architecture, PWA notes, demo script, verification record and session state are current; superseded bootstrap plans are indexed under [`docs/archive/`](archive/README.md) without rewriting history; `docs/AGENT-LOG.md` preserves genuine AI-assisted development and human-decision evidence.
+- **Final tag:** `v1.1.0`; prior stable checkpoint tag `v1.1-stable` at `f4c307b` is preserved.
+- **Known current limits:** single day/one machine/≤8 jobs/5-minute slots; worst-case 8-job negotiation batch ~0.9 s; generator timing excludes start-up/logistics and is not a forecast; offline requires one online visit, AI does not work or queue offline; Chromium-only browser verification; in-memory AI rate limiter is best-effort per instance. Full detail is in the root README and [`docs/SESSION-STATE.md`](SESSION-STATE.md).
+
+## Historical record — v1.0 release readiness (18 Dec 2026, code `07ac738` / `996dd7b`)
+
+> The sections below are retained as dated v1.0 verification evidence. They are not current release instructions. At that checkpoint the repository was private, the test count was 65, PWA/offline support was not built, and the hosted demo gate had been retired in `07ac738`. v1.1 supersedes those statuses as summarised above.
 
 ## 1. Stack and architecture
 
@@ -91,16 +107,16 @@ An independent read-only UX review subagent evaluated the complete journey. Mate
 - AI without code on hosted: 401 access_denied JSON; manual fallback copy unchanged. Manual entry does not call AI.
 - Rate-limit unit tests cover 429, Retry-After, window reset, daily cap; live hosted 429 not exhausted to avoid affecting judge IP.
 
-## 8. Screenshots
+## 8. Screenshots (v1.0 record)
 
-Captured from production `https://powerbatch.vercel.app`:
+Captured from production `https://powerbatch.vercel.app` at the v1.0 checkpoint (current v1.1 captures are listed in the root README and `docs/DEMO-SCRIPT.md`):
 - `docs/screenshots/desktop-workspace.png`, `mobile-workspace.png`
 - `docs/screenshots/desktop-ai-review.png`, `mobile-ai-review.png`, `mobile-ai-review-assessment.png`
 - `docs/screenshots/desktop-after-ai-order.png`, `desktop-after-grid-failure.png`
 
-## 8b. Final release-readiness verification (feature freeze, code `996dd7b`)
+## 8b. v1.0 interim release-readiness verification (feature freeze, code `996dd7b`; superseded by 8c)
 
-- **Hosted demo is ungated (final state):** `AI_DEMO_ACCESS_CODE` was removed from Vercel Production/Preview and the UI no longer renders an access-code field or control when gating is disabled (`aiGateEnabled:false`). Hosted HTML contains zero “Demo access code” strings/inputs; fresh visitors see the extraction controls directly.
+- **Hosted demo is ungated (v1.0 final state, still true in v1.1):** `AI_DEMO_ACCESS_CODE` was removed from Vercel Production/Preview and the UI no longer renders an access-code field or control when gating is disabled (`aiGateEnabled:false`). Hosted HTML contains zero “Demo access code” strings/inputs; fresh visitors see the extraction controls directly. (The later 8c remediation permanently removed a retired code that had appeared in earlier gate-enabled screenshots.)
 - **Planning date:** fresh hosted sample showed “Fri, 18 Dec 2026” matching today's West Africa date; unit test verifies WAT midnight rollover selects 19 Dec for a 00:01 WAT instant. Stale saved workspace (simulated 17 Dec) displayed the honest notice with Reset sample / Power & costs actions; reset restored 18 Dec and cleared the notice.
 - **Owner transition:** footer **Start fresh for my shop** verified in local browser: confirmation copy lists what clears/keeps; confirming cleared sample jobs/completed, set sample false, removed the Sample badge, and opened Power & costs focused on business name. Renamed to “Ada Prints & Copy”, added a 20 copies × 2 pages order (10 min estimate, acceptance Can accept), persisted across reload, and Reset sample restored Tanke Print Studio / ₦2,700 / ₦1,200. Pure `createFreshWorkspace` covered by test.
 - **Hosted re-verification after change (production URL):** fresh sample ₦2,700/₦1,200, ₦1,500 potential saving, gate field visible with helper; live GPT-6 Luna extraction in **3.34s** returned Project Document, 50 copies, 4 pages, due 12:30, 25 min estimate; acceptance Can accept with confirmed-power alternative; adding produced 4 jobs, **₦3,450/₦1,950**, ₦1,500 saving, 4/4 on time; Finish Urgent + Still no power produced rows 11:00–11:40, 11:40–12:05, 12:05–12:25 Generator, **₦3,450/₦3,450**, no saving, 4/4; Reset restored ₦2,700/₦1,200; zero console errors. API unauthorised request remains 401 access_denied.
@@ -108,7 +124,7 @@ Captured from production `https://powerbatch.vercel.app`:
 - **Checks:** `npm test` 65/65, `npm run typecheck` exit 0, `npm run build` exit 0.
 - **Deployment:** final docs/test commit pushed to `main`; Vercel Git integration builds and aliases production; verified deployed content matches the new release markers (gate field, Start fresh, Reproducible example).
 
-## 8c. Public demo security remediation and final hosted verification (`07ac738`)
+## 8c. v1.0 public demo security remediation and hosted verification (`07ac738`)
 
 - **Disclosure found:** pre-publication scan found the formerly configured demo access code visible in current tracked screenshots `desktop-after-ai-order.png` and `desktop-after-grid-failure.png`, and in historical screenshot blobs from `41ee2e0`/`db4e35c`. Repository was kept private; no history rewrite performed.
 - **Remediation:** `AI_DEMO_ACCESS_CODE` removed from Vercel Production and Preview; code implementation retained but disabled and access-code UI hidden when disabled (`07ac738`). All six older deployment URLs were confirmed protected by Vercel Authentication, then deleted; only the current production deployment remains. Old exposed code is permanently invalid (no configured gate accepts it; old deployments removed/404). Screenshots regenerated from the ungated production app and visually inspected — no access-code field, value or text anywhere; current tracked images clean.
@@ -116,11 +132,11 @@ Captured from production `https://powerbatch.vercel.app`:
 - **Hosted verification after remediation (fresh unauthenticated visitor, production URL):** body contains no “access code” text and 0 code inputs; sample shows today's WAT date, **₦2,700/₦1,200**, **₦1,500** potential saving, **3/3**; direct API POST with no code returned **200** live GPT-6 Luna extraction. UI live extraction in **3.39s** returned Project Document, 50 copies, 4 pages, due 12:30 today, **25 min** machine estimate; acceptance **Can accept**, confirmed-power estimate ₦2,700 → ₦3,450 (+₦750); added → 4 jobs, **₦3,450/₦1,950**, **4/4**; Finish Urgent + Still no power → rows 11:00–11:40, 11:40–12:05, 12:05–12:25 Generator, **₦3,450/₦3,450**, **4/4**; Reset restored ₦2,700/₦1,200; zero console errors. Screenshots regenerated.
 - **Safeguards review:** with gating intentionally off, public exposure is bounded by strict input/schema validation, 1,500-token ceiling, 20s timeout, zero retries, `store:false`, server-only key, manual fallback, and best-effort per-IP (8/10min) + daily (120/instance) limits. These are documented as non-global; no extra infrastructure/dependencies introduced.
 
-## 9. Residual risks and limits
+## 9. Residual risks and limits (v1.0 record)
 
 - In-memory limiter is per instance, not guaranteed global; the public demo is intentionally ungated for judge access, with the optional gate retained only for future deployments.
 - Live model output can vary slightly; strict schema + deterministic validation + owner confirmation protect against invented values; the prompt was verified across the representative set.
 - Estimator uses one throughput for all job types (including binding) unless owner overrides; no finishing-operation model.
 - Browser verification Chromium-only; no Firefox/Safari/physical devices.
-- Vercel project metadata lists SSO protection for non-custom domains; the production alias was verified returning public HTTP 200. Recheck after domain changes.
-- Demo video/PDF are not produced by engineering; optional PWA/export not built.
+- Vercel project metadata listed SSO protection for non-custom domains at this checkpoint; the production alias was verified returning public HTTP 200.
+- **Superseded v1.0 note:** at this checkpoint the demo video/PDF were external submission materials and PWA/export had not been built. v1.1 subsequently delivered and verified the offline PWA ([`docs/PWA.md`](PWA.md)); export/sharing remain unbuilt. The demo video and presentation PDF remain external submission materials.

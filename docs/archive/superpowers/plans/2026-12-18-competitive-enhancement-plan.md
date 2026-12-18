@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js 16.5.1 App Router, React 19, strict TypeScript, Tailwind v4, Zod, node:test + tsx, Playwright/Chromium for production browser checks.
 
-**Spec:** `docs/superpowers/specs/2026-12-18-competitive-enhancement-design.md`
+**Spec:** `docs/archive/superpowers/specs/2026-12-18-competitive-enhancement-design.md` (archived after delivery)
 
 ## Global Constraints
 

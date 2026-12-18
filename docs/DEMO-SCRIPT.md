@@ -1,12 +1,12 @@
-# Demo script — verified sequence
+# Demo script — verified sequence (v1.1.0)
 
-All values below were observed in the running production app at https://powerbatch.vercel.app (Chromium). Use **Reset sample** before starting or between variants.
+Values below were observed in production builds, hosted runs at https://powerbatch.vercel.app and deterministic engine tests as labelled. The Tight-deadline AI, negotiation, contingency and offline flows were verified in v1.1; the canonical and Complete-order flows were verified in v1.0 and retained/rechecked where noted. Use **Reset sample** before starting or between variants.
 
 **Sample planning date:** the sample initialises with the current operational date in West Africa Time; **Reset sample** refreshes it to today. A saved workspace from an earlier date shows a notice offering Reset sample or Power & costs instead of silently reusing old dates.
 
-**Hosted demo is open:** no login or access code is required. Genuine AI extraction, manual entry, acceptance checks and planning are available directly at https://powerbatch.vercel.app. No access-code field is displayed.
+**Hosted demo is open:** no login or access code is required. Genuine AI extraction, manual entry, acceptance, negotiation, contingency analysis and planning are available directly at https://powerbatch.vercel.app. No access-code field is displayed.
 
-## Reference scenario (3 sample orders)
+## Reference scenario (3 sample orders — verified in v1.0 and rechecked in v1.1)
 
 1. **Open the workspace.** Tanke Print Studio · Fri, 18 Dec 2026 · planning time 9:00 am. Three pending jobs:
    - Urgent documents — 30 min, due 10:00 am
@@ -17,7 +17,7 @@ All values below were observed in the running production app at https://powerbat
 3. **Complete urgent work.** **Mark job finished** → confirm “Urgent documents · 9:00 am–9:30 am on generator”. Clock moves to 9:30 am; finished record kept; 2 pending.
 4. **Power assumption fails.** **Still no power** → confirm. Clock moves to 11:00 am; Urgent remains finished; Project handouts 11:00–11:40 and Bulk photocopies 11:40–12:00 replan to generator; costs **₦2,700 / ₦2,700**; no cost difference; **3/3** on time; includes ₦900 for finished work. Press **Reset sample** to restore.
 
-## Genuine AI intake + duration estimation + acceptance (4-order variant)
+## Genuine AI intake + duration estimation + acceptance (4-order variant — verified in v1.0; unchanged in v1.1)
 
 1. In **Incoming work**, click the example chip **Complete order** (message: “Good morning. Please print 50 copies of my 4-page project document. I need them by 12:30 this afternoon.”) and press **Extract order details**. No access code is needed.
 2. The review dialog opens with a genuine GPT-6 Luna draft:
@@ -74,10 +74,10 @@ With the fresh sample (planning 9:00 am, 3 orders, expected grid 11:00 am–12:0
   - Latest safe generator start: **9:30 am** · if the expected grid has not arrived by then.
   - Assumptions list covers expected window failing while confirmed windows remain, generator available from 9:30 onward at configured rate and not used before then, pending jobs on time on five-minute slots, completed work kept, one machine, constant rates, no start-up/maintenance.
 - After **Mark job finished** for Urgent documents (clock 9:30), the latest safe start moves to **11:50 am** (verified by engine tests against the real scheduler; T+5 = 11:55 fails Project handouts at 12:35).
-- Uncheck **Generator available** in settings: the fallback names Project handouts and Bulk photocopies as unscheduled, removes the safe start time, and says no safe generator switch time is available. Existing already-late/unscheduled work likewise gets no reassuring time.
+- With **Generator available** unchecked (engine-tested; the UI renders this from the same validated analysis): the fallback names Project handouts and Bulk photocopies as unscheduled, removes the safe start time, and says no safe generator switch time is available. Existing already-late/unscheduled work likewise gets no reassuring time.
 - `analyzeContingency` returns nothing when the recommended plan no longer uses the expected window (e.g. after **Still no power** removes it).
 
-## Offline use (production build, network disabled — observed)
+## Offline use (production and hosted builds, network disabled — verified in v1.1)
 
 After one online visit and service-worker install:
 1. Disable network, reload `/`: app shell loads from the service worker (HTTP 200, `fromServiceWorker: true`).
@@ -90,7 +90,7 @@ After one online visit and service-worker install:
 
 ## Extra AI messages to demonstrate honest extraction
 
-Use **Reset sample** between attempts if you do not want the orders added.
+Use **Reset sample** between attempts if you do not want the orders added. Tight deadline was verified in v1.1; the other cases were verified in v1.0 and remain part of the extraction contract tests.
 
 | Mode | Example message | Verified extraction |
 |---|---|---|
@@ -114,12 +114,14 @@ Footer **Start fresh for my shop** → confirm. Sample orders and history clear,
 
 ## Screenshots
 
-Current production captures are in `docs/screenshots/`:
+Current v1.1 production captures in `docs/screenshots/`:
 - `desktop-workspace.png`, `mobile-workspace.png`
 - `desktop-contingency.png` — recommendation vs fallback and latest safe generator start
 - `desktop-negotiation.png` — review case with validated 10:15 am alternative and reply
 - `desktop-ai-negotiation.png` — genuine AI extraction with 10:45 am → 11:35 am alternative
 - `desktop-offline-ai-notice.png` — offline manual workflow and AI limitation
 - `mobile-negotiation.png`
+
+Historical v1.0 captures retained in `docs/screenshots/`:
 - `desktop-ai-review.png`, `mobile-ai-review.png`, `mobile-ai-review-assessment.png`
 - `desktop-after-ai-order.png`, `desktop-after-grid-failure.png`

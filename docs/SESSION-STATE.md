@@ -1,11 +1,11 @@
 # Current state — PowerBatch
-**18 Dec 2026 | v1.1 competitive enhancement integrated, verified and deployed on Vercel**
+**18 Dec 2026 | v1.1 feature-frozen, submission-readiness documentation complete, verified and deployed on Vercel**
 
 ## Live deployment
 - **Production URL:** https://powerbatch.vercel.app
 - **GitHub:** https://github.com/Success625/powerbatch, branch `main` (public).
-- **v1.1 release code:** merged in `f51e421` (`feat/negotiation` merge `d988d99`, `feat/contingency` merge `79271d2`, UI/replies commit `a037b23`, `feat/pwa-offline` merge `f51e421`); docs commit `5d77c07` pushed and deployed production (`powerbatch-p42s293cp-success-projects-f37140dc.vercel.app`, status Ready, alias https://powerbatch.vercel.app). Screenshots and session-state evidence are in `c2e947b`; a final README visibility correction follows and triggers the final docs deployment.
-- **Stable checkpoint:** annotated tag `v1.1-stable` at `f4c307b` (pushed to origin) preserves the previous submission-ready release.
+- **v1.1 release code:** merged in `f51e421` (`feat/negotiation` merge `d988d99`, `feat/contingency` merge `79271d2`, UI/replies commit `a037b23`, `feat/pwa-offline` merge `f51e421`); docs commit `5d77c07` deployed production; screenshots/session evidence in `c2e947b`; README visibility correction `42c7ae6`. The final documentation-readiness cleanup is committed on top, verified, deployed, and tagged **`v1.1.0`** (final submission tag; previous stable checkpoint remains `v1.1-stable` at `f4c307b`).
+- **Stable checkpoint:** annotated tag `v1.1-stable` at `f4c307b` (pushed to origin) preserves the previous submission-ready release. Existing history is not rewritten.
 - **Vercel project:** `powerbatch` (team `success-projects-f37140dc`), connected to GitHub `Success625/powerbatch` production branch `main`, Next.js preset, Node 24.x, region `iad1`.
 - **Environment variables (unchanged):** `OPENAI_API_KEY` (server-only secret), `OPENAI_MODEL=gpt-6-luna`, `OPENAI_REASONING_EFFORT=low`, `AI_RATE_LIMIT_MAX=8`, `AI_RATE_LIMIT_WINDOW_SECONDS=600`, `AI_DAILY_REQUEST_CAP=120`; `AI_DEMO_ACCESS_CODE` intentionally removed/disabled; public demo remains ungated.
 
@@ -45,7 +45,13 @@
   - Negotiation tight AI: 125 min due 10:45 → 11:35 am confirmed, +₦3,750 vs existing confirmed ₦2,700→₦6,450, +125 gen min; Project handouts 12:15 and Bulk 12:35 still on time; adopted job added → 4/4 on time, plan ₦6,450 vs immediate ₦6,450, all four on generator 9:00–12:35.
   - Conditional (generator off, expected window 11–12): Display banner 20 min due 10:30 → conditional 11:20 am; no confirmed option; adopt → conditional acceptance.
   - Batch (tests): 30+30 min due 9:30/9:45 → jointly valid 9:30/10:00. Conditional-with-confirmed-fallback fixture (generator off, expected 10:00–10:20, confirmed 3:00–5:00, proposed due 9:50): conditional **10:20 am** and later confirmed **3:20 pm**; both validated separately. Fits-alone-but-displaces-existing case → no alternative.
-- **Screenshots (`docs/screenshots/`):** refreshed `desktop-workspace.png`, `mobile-workspace.png`; new `desktop-contingency.png`, `desktop-negotiation.png`, `desktop-ai-negotiation.png`, `desktop-offline-ai-notice.png`, `mobile-negotiation.png`; prior AI/acceptance captures retained. All new captures from https://powerbatch.vercel.app (except offline notice captured from hosted app after SW install with network disabled); no access-code field or real data.
+- **Screenshots (`docs/screenshots/`):** refreshed `desktop-workspace.png`, `mobile-workspace.png`; new `desktop-contingency.png`, `desktop-negotiation.png`, `desktop-ai-negotiation.png`, `desktop-offline-ai-notice.png`, `mobile-negotiation.png`; prior AI/acceptance captures retained as historical captures. All new captures from https://powerbatch.vercel.app (except offline notice captured from hosted app after SW install with network disabled); no access-code field or real data.
+
+## Documentation and submission readiness (final pass)
+- **Judge-facing README rewritten:** concise problem/user framing, public production URL, current screenshot, delivered capabilities, reproducible ₦2,700 vs ₦1,200 sample with assumptions, five-minute judge walkthrough including tight-deadline negotiation, local setup/configuration/verification and documentation map.
+- **Superseded bootstrap documents archived** under [`docs/archive/`](archive/README.md) with chronology and purpose index: original product spec, engineering plan, UI design, briefing notes, submission playbook, and v1.1 design/plan under `docs/archive/superpowers/`. Original meaning preserved; affected path references corrected. `legacy/prototype/` retained and labelled reference-only with its own README.
+- **Current documentation reconciled:** `README.md`, `SESSION-STATE.md`, `RELEASE-READINESS.md`, `TEST-AND-DEMO.md`, `DEMO-SCRIPT.md`, `ARCHITECTURE.md`, `PWA.md`; outdated private-repository claims, unimplemented-AI/PWA statements, obsolete gate instructions and superseded release statuses corrected. Historical v1.0 verification records kept with version/date labels. `AGENT-LOG.md` preserved with all genuine AI-assisted/human-decision evidence; Entry 08 records this pass.
+- **Final checks (recorded in AGENT-LOG Entry 08):** all Markdown links and referenced screenshots checked; tracked secrets scan clean (only existing fake test fixtures/history note); public repo confirmed; `npm test` 104/104, typecheck clean, production build successful; production `/`, manifest, service worker, live AI extraction and critical hosted workflow verified; Vercel deployment Ready; working tree clean; tag `v1.1.0` pushed.
 
 ## Residual limits / honest notes
 - Single workstation, single day (≤12 h), 5-minute slots, ≤8 pending jobs; alternatives only within today’s working hours.
@@ -54,9 +60,9 @@
 - PWA update across two real deploys not rehearsed; bump `CACHE_VERSION` for breaking worker changes. Requires one complete online visit + secure context; no background sync, no offline AI queue; Chromium-only verification.
 - AI extraction still requires network/key and remains extraction-only; replies are deterministic templates, not sent automatically. Hosted rate limiter remains best-effort per server instance.
 - Earlier historical commits preserve the retired demo access code in screenshots (non-working); current screenshots/workflows contain no code. Repository is public.
-- Optional PWA/export/sharing from the previous state is now superseded: PWA is built and verified; export/sharing and demo video/PDF remain separate owner tasks.
+- PWA is delivered and verified in v1.1; export/sharing were not built. The narrated demo video and presentation PDF are prepared by the owner as submission materials outside this repository.
+- Historical commits still contain screenshots showing the retired, permanently invalid demo access code (per earlier decision not to rewrite history); all current tracked screenshots and workflows are clean. No active access code is configured or required.
 
 ## Next
-1. Share repository URL, production URL and release commit; no access code needed.
-2. Record the 2-minute demo using `docs/DEMO-SCRIPT.md` (now includes negotiation, contingency and offline flows); prepare PDF; submit with buffer.
-3. After the final docs/screenshot push, confirm the Vercel production deployment and run a quick hosted smoke (`/`, `/manifest.webmanifest`, `/sw.js`, canonical sample).
+1. Submit the repository URL, production URL, prepared demo video and presentation PDF; no access code or login is needed. All engineering work for v1.1 is complete and feature-frozen.
+2. No further code or documentation changes are required for submission; keep the final tag `v1.1.0` as the reproducible submission checkpoint.
