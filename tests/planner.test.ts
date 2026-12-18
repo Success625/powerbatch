@@ -1032,6 +1032,67 @@ test('assessOrder reports pre-existing late and unscheduled jobs without blaming
   assert.equal(assessment.additionalCost, withActual.cost - existingActual.cost);
 });
 
+test('optimize can withhold generator power until a slot and protect named existing commitments', () => {
+  const noWindows: PlannerState = {
+    jobs: [
+      { id: 'a', name: 'Urgent', minutes: 30, ready: 540, due: 600 },
+      { id: 'b', name: 'Handouts', minutes: 40, ready: 540, due: 750 },
+    ],
+    completed: [],
+    energy: {
+      now: 540,
+      workStart: 540,
+      workEnd: 1020,
+      generator: true,
+      generatorRate: 180_000,
+      gridRate: 30_000,
+      windows: [],
+    },
+  };
+
+  const always = optimize(noWindows);
+  assert.ok(always.blocks.every((block) => block.onTime));
+  assert.equal(always.blocks[0].start, 540);
+
+  const from930 = optimize(noWindows, { generatorFrom: 570 });
+  assert.ok(from930.blocks.every((block) => block.onTime), 'starting the generator at 9:30 still protects both deadlines');
+  assert.ok(from930.blocks.every((block) => block.start >= 570));
+  assert.equal(from930.blocks[0].start, 570);
+  assert.equal(from930.onTime, 2);
+
+  const from935 = optimize(noWindows, { generatorFrom: 575 });
+  assert.ok(from935.late.length > 0, 'five minutes beyond the latest safe slot breaks a commitment');
+  assert.ok(from935.blocks.every((block) => block.start >= 575));
+
+  const noGenerator = optimize(noWindows, { allowGenerator: false });
+  assert.equal(noGenerator.blocks.length, 0);
+  assert.equal(noGenerator.unscheduled.length, 2);
+
+  // The ordinary optimizer trades the earlier existing deadline for the new order.
+  const conflict: PlannerState = {
+    jobs: [
+      { id: 'existing', name: 'Existing urgent', minutes: 30, ready: 540, due: 600 },
+      { id: 'proposal', name: 'New rush', minutes: 45, ready: 540, due: 585 },
+    ],
+    completed: [],
+    energy: { ...noWindows.energy },
+  };
+  const unprotected = optimize(conflict);
+  assert.equal(unprotected.blocks.find((block) => block.id === 'proposal')?.onTime, true);
+  assert.equal(unprotected.blocks.find((block) => block.id === 'existing')?.onTime, false);
+
+  const protectedPlan = optimize(conflict, { preserveOnTime: ['existing'] });
+  const existingBlock = protectedPlan.blocks.find((block) => block.id === 'existing');
+  const proposalBlock = protectedPlan.blocks.find((block) => block.id === 'proposal');
+  assert.ok(existingBlock && proposalBlock);
+  assert.equal(existingBlock.onTime, true, 'named commitment stays on time');
+  assert.equal(existingBlock.start, 540);
+  assert.equal(existingBlock.end, 570);
+  assert.equal(proposalBlock.onTime, false, 'the new order absorbs the delay instead');
+  assert.equal(proposalBlock.start, 570);
+  assert.equal(proposalBlock.end, 615);
+});
+
 test('baseline is deterministic on equal deadlines and stable for id ties', () => {
   const state: PlannerState = {
     jobs: [

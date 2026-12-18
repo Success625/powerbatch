@@ -15,6 +15,7 @@ import type {
   Job,
   JobRiskChange,
   JobRiskStatus,
+  OptimizeOptions,
   PlannedBlock,
   PlannerState,
   PlanMetrics,
@@ -195,13 +196,15 @@ export function validate(state: PlannerState): PlannerState {
 
 interface PathState {
   blocks: PlannedBlock[];
+  /** Number of named commitments kept on time; zero unless preserveOnTime is requested. */
+  preserved: number;
   onTime: number;
   tardiness: number;
   cost: number;
   gen: number;
 }
 
-const emptyPath = (): PathState => ({ blocks: [], onTime: 0, tardiness: 0, cost: 0, gen: 0 });
+const emptyPath = (): PathState => ({ blocks: [], preserved: 0, onTime: 0, tardiness: 0, cost: 0, gen: 0 });
 
 function sourceBlock(
   job: Job,
@@ -223,12 +226,19 @@ function sourceBlock(
   };
 }
 
-function options(job: Job, start: number, energy: EnergyConfig, allowAssumed: boolean): PlannedBlock[] {
+function options(
+  job: Job,
+  start: number,
+  energy: EnergyConfig,
+  allowAssumed: boolean,
+  allowGenerator = true,
+  generatorFrom = 0,
+): PlannedBlock[] {
   const length = duration(job);
   const end = start + length;
   if (start < job.ready || end > energy.workEnd || end > 1440) return [];
   const sources: PlannedBlock[] = [];
-  if (energy.generator) {
+  if (energy.generator && allowGenerator && start >= generatorFrom) {
     sources.push(sourceBlock(job, start, 'generator', 'confirmed', energy.generatorRate));
   }
   const window = energy.windows.find(
@@ -243,10 +253,11 @@ function options(job: Job, start: number, energy: EnergyConfig, allowAssumed: bo
   return sources;
 }
 
-function append(path: PathState, block: PlannedBlock): PathState {
+function append(path: PathState, block: PlannedBlock, preserveIds?: Set<string>): PathState {
   const length = block.end - block.start;
   return {
     blocks: [...path.blocks, block],
+    preserved: path.preserved + (block.onTime && preserveIds?.has(block.id) ? 1 : 0),
     onTime: path.onTime + (block.onTime ? 1 : 0),
     tardiness: path.tardiness + Math.max(0, block.end - block.due),
     cost: path.cost + block.cost,
@@ -254,12 +265,15 @@ function append(path: PathState, block: PlannedBlock): PathState {
   };
 }
 
-/** Lexicographic: on-time count, work scheduled, tardiness, cost, earliest finish, stable ties. */
+/**
+ * Lexicographic: named preserved commitments (when requested), on-time count, work scheduled,
+ * tardiness, cost, earliest finish, stable ties.
+ */
 function better(a: PathState, b: PathState | undefined): boolean {
   if (!b) return true;
   const lastEnd = (p: PathState) => (p.blocks.length ? p.blocks[p.blocks.length - 1].end : 0);
-  const av = [a.onTime, a.blocks.length, -a.tardiness, -a.cost, -lastEnd(a)];
-  const bv = [b.onTime, b.blocks.length, -b.tardiness, -b.cost, -lastEnd(b)];
+  const av = [a.preserved, a.onTime, a.blocks.length, -a.tardiness, -a.cost, -lastEnd(a)];
+  const bv = [b.preserved, b.onTime, b.blocks.length, -b.tardiness, -b.cost, -lastEnd(b)];
   for (let i = 0; i < av.length; i++) {
     if (av[i] !== bv[i]) return av[i] > bv[i];
   }
@@ -295,11 +309,15 @@ function finalize(path: PathState, state: PlannerState): PlanMetrics {
 }
 
 /** Exact bounded DP at five-minute resolution for at most eight pending jobs. */
-export function optimize(
-  state: PlannerState,
-  { allowAssumed = true }: { allowAssumed?: boolean } = {},
-): PlanMetrics {
+export function optimize(state: PlannerState, opts: OptimizeOptions = {}): PlanMetrics {
   validate(state);
+  const {
+    allowAssumed = true,
+    allowGenerator = true,
+    generatorFrom = 0,
+    preserveOnTime = [],
+  } = opts;
+  const preserveIds = preserveOnTime.length > 0 ? new Set(preserveOnTime) : undefined;
   const { jobs, energy } = state;
   const first = roundUp(energy.now);
   const last = Math.floor(energy.workEnd / SLOT) * SLOT;
@@ -321,9 +339,16 @@ export function optimize(
       if (i < count) add(i + 1, mask, path);
       for (let j = 0; j < jobs.length; j++) {
         if (mask & (1 << j)) continue;
-        for (const block of options(jobs[j], at, energy, allowAssumed)) {
+        for (const block of options(
+          jobs[j],
+          at,
+          energy,
+          allowAssumed,
+          allowGenerator,
+          generatorFrom,
+        )) {
           const next = (block.end - first) / SLOT;
-          if (next <= count) add(next, mask | (1 << j), append(path, block));
+          if (next <= count) add(next, mask | (1 << j), append(path, block, preserveIds));
         }
       }
     }

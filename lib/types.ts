@@ -110,6 +110,17 @@ export interface PlannerState {
   energy: EnergyConfig;
 }
 
+export interface OptimizeOptions {
+  /** When false, assumed grid windows are ignored. Defaults to true. */
+  allowAssumed?: boolean;
+  /** When false, no job may use the generator. Defaults to true. */
+  allowGenerator?: boolean;
+  /** Generator power is only available to jobs starting at or after this minute. */
+  generatorFrom?: number;
+  /** Existing job ids whose on-time completion is prioritised ahead of everything else when feasible. */
+  preserveOnTime?: string[];
+}
+
 export interface ComparisonResult {
   plan: PlanMetrics;
   immediate: PlanMetrics;
@@ -189,6 +200,112 @@ export interface AcceptanceAssessment {
   /** Net energy cost change numerator in the confirmed-only plan (null if no proposed job is scheduled there). */
   safeAdditionalCost: number | null;
   dependsOnAssumed: boolean;
+}
+
+/* ---------- Deadline negotiation contracts ---------- */
+
+export interface AlternativeDeadlineItem {
+  jobId: string;
+  name: string;
+  requestedDue: number;
+  /** Earliest validated five-minute deadline that can be offered; never earlier than requestedDue. */
+  alternativeDue: number;
+  /** True when alternativeDue is later than the customer's requested deadline. */
+  moved: boolean;
+  /** Actual completion time of this order in the validated alternative plan. */
+  completion: number;
+  block: PlannedBlock;
+}
+
+export interface AlternativeDeadlinePlan {
+  /** `confirmed` holds on confirmed power alone; `conditional` relies on the expected grid window. */
+  scenario: 'confirmed' | 'conditional';
+  conditional: boolean;
+  items: AlternativeDeadlineItem[];
+  /** Validated new deadline for every proposed order, keyed by job id. */
+  deadlines: Record<string, number>;
+  /** Existing workload under the same power scenario before adding the proposed orders. */
+  existing: PlanSummary;
+  withAlternative: PlanSummary;
+  /** withAlternative.cost - existing.cost (same scenario, includes completed history in both). */
+  additionalCost: number | null;
+  /** withAlternative.genMinutes - existing.genMinutes. */
+  additionalGeneratorMinutes: number;
+  /** Existing deadlines that remain met but finish later in the validated plan. */
+  delayedExisting: JobRiskChange[];
+  /** Jobs planned on the assumed grid in this alternative, if any. */
+  assumedJobNames: string[];
+  /** Deterministic plain-language reasons and trade-offs. */
+  reasons: string[];
+}
+
+export interface OrderNegotiation {
+  /** Earliest validated alternative that needs no expected grid window. */
+  confirmed: AlternativeDeadlinePlan | null;
+  /** Earliest validated alternative that genuinely depends on the expected grid window. */
+  conditional: AlternativeDeadlinePlan | null;
+  /** Earliest alternative overall (ties prefer confirmed), or null when none exists. */
+  recommended: AlternativeDeadlinePlan | null;
+  /** True when the recommended alternative actually moves at least one proposed deadline later. */
+  needed: boolean;
+  /** Honest explanation when no alternative fits within today's working hours. */
+  noAlternativeReason: string | null;
+}
+
+/* ---------- Power contingency contracts ---------- */
+
+export type InterventionStatus =
+  | 'available'
+  | 'not_required'
+  | 'not_applicable'
+  | 'existing_infeasible'
+  | 'no_fallback_power'
+  | 'fallback_cannot_protect';
+
+export interface LatestSafeIntervention {
+  status: InterventionStatus;
+  /** Latest five-minute slot (minutes after midnight) to start generator backup; null unless available. */
+  minutes: number | null;
+  /** Deterministic plain-language instruction or explanation. */
+  explanation: string;
+  /** Explicit assumptions behind the calculation. */
+  assumptions: string[];
+  /** Plan with the generator available only from `minutes` onward, when status is available. */
+  atLimit: PlanSummary | null;
+  /** Plan using confirmed sources alone with no generator, when evaluated. */
+  withoutGenerator: PlanSummary | null;
+}
+
+export interface ContingencyJobRisk {
+  id: string;
+  name: string;
+  recommendedStatus: JobRiskStatus;
+  fallbackStatus: JobRiskStatus;
+  recommendedEnd: number | null;
+  fallbackEnd: number | null;
+}
+
+export interface ContingencyAnalysis {
+  material: true;
+  recommended: PlanSummary;
+  fallback: PlanSummary;
+  /** fallback.cost - recommended.cost (energy cost numerator). */
+  costDelta: number;
+  /** fallback.genMinutes - recommended.genMinutes. */
+  generatorMinutesDelta: number;
+  /** fallback.onTime - recommended.onTime. */
+  onTimeDelta: number;
+  /** Jobs relying on the expected grid window in the recommended plan. */
+  expectedJobNames: string[];
+  /** Pending jobs at risk if the expected window fails. */
+  fallbackAtRisk: ContingencyJobRisk[];
+  /** Pending jobs that were on time in the recommended plan but at risk in the fallback. */
+  newlyAtRisk: ContingencyJobRisk[];
+  /** Deterministic comparison lines suitable for progressive-disclosure UI. */
+  comparison: string[];
+  intervention: LatestSafeIntervention;
+  /** One-sentence business-language summary. */
+  summary: string;
 }
 
 /* ---------- AI extraction contracts ---------- */
