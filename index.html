@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#203c32">
+  <meta name="description" content="Plan your shop's work around power availability, customer deadlines and energy costs.">
+  <title>PowerBatch — Today's work</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./" aria-label="PowerBatch home"><span class="brand-mark" aria-hidden="true"><span>↯</span></span><span>power<span class="brand-batch">batch</span><span class="brand-dot">.</span></span></a>
+      <div class="header-right"><span class="workspace-label"><span class="tiny-dot"></span> Sample workspace</span><button class="button subtle small" data-action="settings">Power &amp; costs <span aria-hidden="true">↗</span></button></div>
+    </div>
+  </header>
+  <main id="app" class="workspace" aria-live="off"></main>
+  <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+  <dialog id="modal" class="modal" aria-labelledby="modal-title"></dialog>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
