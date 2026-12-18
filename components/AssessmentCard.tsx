@@ -3,7 +3,14 @@
 import { AlertTriangle, CheckCircle2, Clock3, XCircle } from 'lucide-react';
 import { clock, formatCost, minutesLabel, pluralize } from '@/lib/format';
 import { sourceName } from '@/lib/story';
-import type { AcceptanceAssessment, AcceptanceOutcome } from '@/lib/types';
+import { CustomerReplyAssistant } from './CustomerReplyAssistant';
+import { NegotiationCard } from './NegotiationCard';
+import type {
+  AcceptanceAssessment,
+  AcceptanceOutcome,
+  AlternativeDeadlinePlan,
+  OrderNegotiation,
+} from '@/lib/types';
 
 const outcomeMeta: Record<
   AcceptanceOutcome,
@@ -40,7 +47,17 @@ function signedCost(numerator: number): string {
   return `${numerator > 0 ? '+' : '−'}${formatCost(Math.abs(numerator))}`;
 }
 
-export function AssessmentCard({ assessment }: { assessment: AcceptanceAssessment }) {
+export function AssessmentCard({
+  assessment,
+  negotiation = null,
+  adoptedNotice = null,
+  onAdoptDeadline,
+}: {
+  assessment: AcceptanceAssessment;
+  negotiation?: OrderNegotiation | null;
+  adoptedNotice?: string | null;
+  onAdoptDeadline?: (plan: AlternativeDeadlinePlan) => void;
+}) {
   const meta = outcomeMeta[assessment.outcome];
   const Icon = meta.icon;
   const count = assessment.items.length;
@@ -199,6 +216,24 @@ export function AssessmentCard({ assessment }: { assessment: AcceptanceAssessmen
           </dd>
         </div>
       </dl>
+
+      {negotiation && onAdoptDeadline && assessment.outcome !== 'accept' && assessment.outcome !== 'accept_conditional' ? (
+        <NegotiationCard
+          assessment={assessment}
+          negotiation={negotiation}
+          adoptedNotice={adoptedNotice}
+          onAdoptDeadline={onAdoptDeadline}
+        />
+      ) : adoptedNotice ? (
+        <p
+          className="mt-3.5 mb-0 rounded-lg bg-leaf-soft px-3 py-2 text-[12px] leading-relaxed text-leaf"
+          role="status"
+        >
+          {adoptedNotice}
+        </p>
+      ) : null}
+
+      <CustomerReplyAssistant assessment={assessment} negotiation={negotiation} />
     </section>
   );
 }

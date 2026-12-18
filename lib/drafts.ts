@@ -81,6 +81,22 @@ export function updateDraftField<K extends keyof DraftFormValue>(
   return next;
 }
 
+/**
+ * Apply validated alternative deadlines to draft forms only. Existing workspace jobs are
+ * never touched; the caller re-validates and re-runs acceptance on the updated drafts.
+ */
+export function adoptDeadlines(
+  forms: DraftFormValue[],
+  deadlines: Record<string, number>,
+  operationalDate: string,
+): DraftFormValue[] {
+  return forms.map((form) => {
+    const due = deadlines[form.key];
+    if (due === undefined) return form;
+    return { ...form, dueDate: operationalDate, dueTime: time(due) };
+  });
+}
+
 /** Replace an overridden duration with the current machine estimate. */
 export function applyMachineEstimate(form: DraftFormValue, printer: PrinterSettings): DraftFormValue {
   const estimate = estimateFromForm(form, printer);

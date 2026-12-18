@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Check, Plus, Zap } from 'lucide-react';
+import { ArrowUpRight, Check, Plus, ShieldAlert, Zap } from 'lucide-react';
 import { compare, complete, gridWentOff, updateExpectedGrid } from '@/lib/planner';
+import { analyzeContingency } from '@/lib/contingency';
 import {
   clock,
   costNaira,
@@ -122,6 +123,11 @@ export function WorkspaceApp({
   const plan = comparison.plan;
   const story = useMemo(() => nextMove(state, plan), [state, plan]);
   const powerInfo = useMemo(() => powerStripInfo(state), [state]);
+  const contingency = useMemo(() => analyzeContingency(state), [state]);
+  const interventionAttention =
+    contingency?.intervention.status === 'no_fallback_power' ||
+    contingency?.intervention.status === 'fallback_cannot_protect' ||
+    contingency?.intervention.status === 'existing_infeasible';
 
   const { energy, jobs, completed } = state;
   const orders = jobs.length;
@@ -443,6 +449,21 @@ export function WorkspaceApp({
               {story.title}
             </h2>
             <p className="m-0 max-w-[660px] text-[14px] leading-[1.6] text-[#dce5d7] sm:text-[15px]">{story.description}</p>
+            {contingency &&
+            contingency.intervention.status !== 'not_required' &&
+            contingency.intervention.status !== 'not_applicable' ? (
+              <p
+                className="mt-3.5 mb-0 flex max-w-[660px] items-start gap-2 rounded-lg border border-[#526d60] bg-[#2b4a3e]/70 px-3 py-2 text-[13px] leading-relaxed text-[#e7efe0]"
+                data-testid="hero-contingency"
+              >
+                <ShieldAlert
+                  size={15}
+                  className={`mt-0.5 shrink-0 ${interventionAttention ? 'text-[#ffd2c9]' : 'text-lime'}`}
+                  aria-hidden="true"
+                />
+                <span>{contingency.intervention.explanation}</span>
+              </p>
+            ) : null}
             <div className="mt-5 flex flex-wrap gap-2.5">
               {canFinishFirst && firstBlock ? (
                 <>
@@ -511,7 +532,7 @@ export function WorkspaceApp({
         />
 
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(300px,1fr)] lg:gap-6">
-          <OrderOfWorkPanel state={state} plan={plan} />
+          <OrderOfWorkPanel state={state} plan={plan} contingency={contingency} />
           <JobsPanel
             state={state}
             plan={plan}

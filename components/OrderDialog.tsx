@@ -7,8 +7,10 @@ import { DraftFields } from './DraftFields';
 import { AssessmentCard } from './AssessmentCard';
 import { MessageExtractor } from './MessageExtractor';
 import { assessOrder, optimize } from '@/lib/planner';
-import { formatCost } from '@/lib/format';
+import { negotiateOrder } from '@/lib/negotiation';
+import { clock, formatCost } from '@/lib/format';
 import {
+  adoptDeadlines,
   blankDraft,
   clarificationFor,
   draftFromExtracted,
@@ -20,7 +22,14 @@ import {
 } from '@/lib/drafts';
 import { pluralize } from '@/lib/format';
 import { MAX_JOBS } from '@/lib/types';
-import type { AcceptanceAssessment, Job, OrderDraft, WorkspaceState } from '@/lib/types';
+import type {
+  AcceptanceAssessment,
+  AlternativeDeadlinePlan,
+  Job,
+  OrderDraft,
+  OrderNegotiation,
+  WorkspaceState,
+} from '@/lib/types';
 
 function useDraftCheck(state: WorkspaceState, forms: DraftFormValue[]) {
   const validations: DraftValidation[] = useMemo(
@@ -32,18 +41,60 @@ function useDraftCheck(state: WorkspaceState, forms: DraftFormValue[]) {
   const allValid = forms.length > 0 && !limitExceeded && jobs.every((job): job is Job => job !== null);
 
   const check = useMemo(() => {
-    if (!allValid) return { assessment: null as AcceptanceAssessment | null, error: null as string | null };
+    if (!allValid) {
+      return {
+        assessment: null as AcceptanceAssessment | null,
+        negotiation: null as OrderNegotiation | null,
+        error: null as string | null,
+      };
+    }
     try {
-      return { assessment: assessOrder(state, jobs as Job[]), error: null };
+      const checkedJobs = validations.map((validation) => validation.job).filter((job): job is Job => job !== null);
+      const assessment = assessOrder(state, checkedJobs);
+      let negotiation: OrderNegotiation | null = null;
+      if (assessment.outcome !== 'accept') {
+        negotiation = negotiateOrder(state, checkedJobs);
+      }
+      return { assessment, negotiation, error: null };
     } catch (cause) {
       return {
         assessment: null,
+        negotiation: null,
         error: cause instanceof Error ? cause.message : 'This order could not be checked against the plan.',
       };
     }
-  }, [allValid, state, forms, jobs]);
+  }, [allValid, state, validations]);
 
   return { validations, jobs, limitExceeded, allValid, ...check };
+}
+
+function useDraftAdoption(
+  state: WorkspaceState,
+  setForms: React.Dispatch<React.SetStateAction<DraftFormValue[]>>,
+) {
+  const [adoptedNotice, setAdoptedNotice] = useState<string | null>(null);
+
+  const updateForms: React.Dispatch<React.SetStateAction<DraftFormValue[]>> = (action) => {
+    setAdoptedNotice(null);
+    setForms(action);
+  };
+
+  const handleAdoptDeadline = (plan: AlternativeDeadlinePlan) => {
+    setForms((current) => adoptDeadlines(current, plan.deadlines, state.operationalDate));
+    const moved = plan.items.filter((item) => item.moved);
+    const times = moved.map((item) => `${item.name} by ${clock(item.alternativeDue)}`).join(', ');
+    setAdoptedNotice(
+      `${
+        plan.scenario === 'conditional'
+          ? 'Conditional deadline applied — it depends on the expected grid window'
+          : 'Suggested deadline applied'
+      } (${times}). Review the reassessed result, then add the ${
+        plan.items.length === 1 ? 'order' : 'orders'
+      } when you are ready.`,
+    );
+  };
+
+  return { adoptedNotice, updateForms, handleAdoptDeadline };
 }
 
 function DraftList({
@@ -232,11 +283,12 @@ export function NewOrderDialog({
     { ...blankDraft(state), notes: initialNotes?.trim().slice(0, 500) ?? '' },
   ]);
   const check = useDraftCheck(state, forms);
+  const { adoptedNotice, updateForms, handleAdoptDeadline } = useDraftAdoption(state, setForms);
 
   const handleManual = (message: string) => {
     const text = message.trim().slice(0, 500);
     if (text) {
-      setForms([{ ...blankDraft(state), notes: text }]);
+      updateForms([{ ...blankDraft(state), notes: text }]);
     }
     setTab('manual');
   };
@@ -291,14 +343,19 @@ export function NewOrderDialog({
           <DraftList
             state={state}
             forms={forms}
-            setForms={setForms}
+            setForms={updateForms}
             validations={check.validations}
             allowRemove={false}
             autoFocusFirst
           />
           {check.assessment ? (
             <div className="mt-4">
-              <AssessmentCard assessment={check.assessment} />
+              <AssessmentCard
+                assessment={check.assessment}
+                negotiation={check.negotiation}
+                adoptedNotice={adoptedNotice}
+                onAdoptDeadline={handleAdoptDeadline}
+              />
             </div>
           ) : null}
           <AcceptFooter state={state} forms={forms} check={check} onClose={onClose} onAccept={onAccept} />
@@ -327,6 +384,7 @@ export function ReviewExtractedDialog({
     drafts.map((draft) => draftFromExtracted(draft, state)),
   );
   const check = useDraftCheck(state, forms);
+  const { adoptedNotice, updateForms, handleAdoptDeadline } = useDraftAdoption(state, setForms);
 
   return (
     <Modal
@@ -355,14 +413,19 @@ export function ReviewExtractedDialog({
           <DraftList
             state={state}
             forms={forms}
-            setForms={setForms}
+            setForms={updateForms}
             validations={check.validations}
             allowRemove
             autoFocusFirst
           />
           {check.assessment ? (
             <div className="mt-4">
-              <AssessmentCard assessment={check.assessment} />
+              <AssessmentCard
+                assessment={check.assessment}
+                negotiation={check.negotiation}
+                adoptedNotice={adoptedNotice}
+                onAdoptDeadline={handleAdoptDeadline}
+              />
             </div>
           ) : null}
           <AcceptFooter state={state} forms={forms} check={check} onClose={onClose} onAccept={onAccept} />

@@ -168,6 +168,8 @@ export interface EarliestCompletion {
 export interface ProposedOrderResult {
   jobId: string;
   name: string;
+  /** Customer's requested deadline, preserved even when the order is unscheduled. */
+  requestedDue: number;
   scheduled: boolean;
   onTime: boolean;
   conditional: boolean;

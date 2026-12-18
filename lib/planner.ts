@@ -610,6 +610,7 @@ export function assessOrder(state: PlannerState, proposed: Job | Job[]): Accepta
     return {
       jobId: job.id,
       name: job.name,
+      requestedDue: job.due,
       scheduled: block !== null,
       onTime: block !== null && block.onTime,
       conditional: block !== null && block.status === 'assumed',

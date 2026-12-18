@@ -2,11 +2,20 @@
 
 import { AlertTriangle, Clock3 } from 'lucide-react';
 import { ProductionTimeline } from './ProductionTimeline';
+import { ContingencyDetails } from './ContingencyDetails';
 import { clock, pluralize, time } from '@/lib/format';
 import { sourceName, sourceTone } from '@/lib/story';
-import type { PlanMetrics, WorkspaceState } from '@/lib/types';
+import type { ContingencyAnalysis, PlanMetrics, WorkspaceState } from '@/lib/types';
 
-export function OrderOfWorkPanel({ state, plan }: { state: WorkspaceState; plan: PlanMetrics }) {
+export function OrderOfWorkPanel({
+  state,
+  plan,
+  contingency = null,
+}: {
+  state: WorkspaceState;
+  plan: PlanMetrics;
+  contingency?: ContingencyAnalysis | null;
+}) {
   const risk = plan.unscheduled.length + plan.late.length;
   const orders = state.jobs.length;
 
@@ -108,6 +117,8 @@ export function OrderOfWorkPanel({ state, plan }: { state: WorkspaceState; plan:
           electricity forecast.
         </div>
       ) : null}
+
+      {contingency ? <ContingencyDetails analysis={contingency} /> : null}
     </section>
   );
 }

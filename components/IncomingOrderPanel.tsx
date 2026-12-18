@@ -25,7 +25,8 @@ export function IncomingOrderPanel({
           <p className="mt-2.5 mb-0 text-[14px] leading-relaxed text-muted">
             Paste a customer’s message. AI drafts what they asked for — copies, pages, deadline — and you check it.
             PowerBatch then shows whether the order fits, what it could cost and whether an existing customer would be
-            affected before you add it.
+            affected before you add it. If the requested time is too tight, it can suggest a validated later deadline
+            and a customer reply.
           </p>
           <p className="mt-3 mb-0 text-[13px] leading-relaxed text-muted">
             Missing details stay blank rather than guessed, and production time can be estimated from your printer

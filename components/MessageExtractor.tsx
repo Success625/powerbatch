@@ -13,6 +13,10 @@ const EXAMPLE_MESSAGES = [
     text: 'Good morning. Please print 50 copies of my 4-page project document. I need them by 12:30 this afternoon.',
   },
   {
+    label: 'Tight deadline',
+    text: 'Please print 100 copies of my 12-page project document. I need them by 10:45 this morning.',
+  },
+  {
     label: 'Missing pages',
     text: 'Please print 50 copies of my project document. I need them by 12:30 this afternoon.',
   },
