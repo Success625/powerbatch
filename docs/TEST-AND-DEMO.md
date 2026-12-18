@@ -58,22 +58,26 @@ Confirm job A completed at 09:30. Advance current time to 11:00 and explicitly u
 If time limited, prioritize T01–T11, T18, T19 and T21 if AI is implemented. Property checks: every scheduled job appears once; all starts/end fit horizon; no overlap; sources permitted throughout; pending/unscheduled partition complete; costs nonnegative and consistent; on-time count independently recomputed. If possible cross-check small search cases against independent enumerated schedules. Do not claim global optimization if using a heuristic.
 
 ## Manual acceptance before submission
-- [ ] Fresh browser opens prototype with clear sample entry path.
-- [ ] Add/edit job, update rates/window, replan, verify arithmetic by hand.
-- [ ] Mark A completed and simulate failure; see changed action, cost and risks.
-- [ ] Infeasible scenario clearly warns.
-- [ ] AI unavailable fallback (if built).
-- [ ] Refresh, reset, empty state; valid and invalid input.
-- [ ] Desktop/mobile widths, keyboard, readable color labels.
-- [ ] Lint/typecheck/test/build actual commands succeed or record exceptions.
-- [ ] Verify production/preview link from fresh browser; repo access correct.
-- [ ] README instructions and assumptions accurate; AGENT_LOG has real evidence.
-- [ ] Secret scan, no real data, sample scenarios labeled.
-- [ ] Capture truthful screenshots/recording of actual working prototype.
+- [x] Fresh browser opens prototype with clear sample entry path.
+- [x] Add/edit job, update rates/window, replan, verify arithmetic by hand.
+- [x] Mark A completed and simulate failure; see changed action, cost and risks.
+- [x] Infeasible scenario clearly warns.
+- [x] AI unavailable fallback (not built in this tree; manual flow verified).
+- [x] Refresh, reset, empty state; valid and invalid input.
+- [x] Desktop/mobile widths, keyboard, readable color labels.
+- [x] Lint/typecheck/test/build actual commands succeed or record exceptions (no lint/typecheck configured; tests/build pass).
+- [ ] Verify production/preview link from fresh browser; repo access correct (no deployment/push authorized yet).
+- [x] README instructions and assumptions accurate; AGENT_LOG has real evidence.
+- [x] Secret scan, no real data, sample scenarios labeled.
+- [ ] Capture truthful screenshots/recording of actual working prototype (QA screenshots taken; demo recording and PDF pending).
 
-## Live result record — leave blank until tested
+## Live result record — tested 18 Dec 2026
+Full evidence, commands and residual limits are in `docs/RELEASE-READINESS.md`.
 | Test | Observed result | Pass/fail/unrun | Command/evidence | Commit |
 |---|---|---|---|---|
-| T01 | | UNRUN | | |
-| T03 | | UNRUN | | |
-| Others | | UNRUN | | |
+| T01 | 3 jobs, no overlaps, immediate ₦2,700 vs conditional ₦1,200, 3/3 on time, comparable same-workload | PASS | `npm test`; Chromium browser check | `2f60691` |
+| T03 | After A finished at 09:30 and grid marked unavailable: A retained, B/C 11:00–12:00 generator, total ₦2,700, saving 0, 3/3 | PASS | `npm test`; Chromium browser check | `2f60691` |
+| T06 | No grid and generator unavailable: 0 scheduled, 3 unscheduled warning, 0/3 on time, hero shows "—" | PASS | Chromium browser check; `npm test` | `2f60691` |
+| T17 | Empty queue: "A fresh day starts here.", "No orders yet", no 0/0 copy | PASS | Chromium browser check | `2f60691` |
+| T19 | Valid persistence after reload; corrupted storage restores sample with warning; setItem failure warns and continues in memory | PASS | Chromium browser check | `2f60691` |
+| Others | Add/edit/remove + validation, settings validation, grid-arrived, finish-all, 8-job cap, user-text escaping, keyboard flow, 320/390/1440 responsive, subpath and `file://` builds | PASS | Chromium browser checks; see `docs/RELEASE-READINESS.md` | `2f60691` |

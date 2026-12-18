@@ -1,24 +1,19 @@
 # Current state — PowerBatch
-**18 Dec 2026 | Initial implementation**
+**18 Dec 2026 | Browser verification and release fixes complete**
 
-- The participant confirmed in chat that building may start. Exact official cutoff, allowed hours and submission portal are not supplied.
-- Implemented the P0 vertical slice in a clean local source directory. No external human co-builder.
-- Chosen stack: dependency-free native browser JavaScript/CSS/HTML, Node built-in tests and static server. This deviates from the earlier preferred Next.js stack to reduce install/network/laptop risks; user review pending.
-- Agent instructions were reduced to concise mission, behaviour and verification rules at repository root.
-- Design: warm paper, evergreen, contrasting amber/blue/green power states, action-first layout and natural task-specific copy.
-- Implemented sample, bounded DP scheduling, fair immediate-work baseline, grid scenarios, power/cost settings, manual order management, completion snapshots, disruption replanning, risk states, local storage and reset.
-- Targeted domain tests: 8 passed in Node. Browser UI verification attempted, but this execution environment's Chromium wrapper cannot find its browser binary. Browser smoke tests remain pending; do not claim that responsive rendering or all UI events were verified.
-- Optional AI natural-language intake not built; no API/provider configured. Hackathon agent-use criterion documented separately.
-- Public deployment and competition submission: not started.
-- No real customer research or savings validated here. Synthetic sample only.
+- The participant confirmed in chat that building may start. Exact official cutoff, allowed hours and submission portal are not supplied (see `docs/BRIEFING-NOTES.md`).
+- Stack: dependency-free native browser JavaScript/CSS/HTML, Node built-in tests and static server. No third-party packages or network installs.
+- Git repository initialized on `main`: `3e60a7f` clean baseline, `2f60691` release fixes. `dist/` is gitignored generated output. No secrets committed; no remote configured yet.
+- Implemented P0 vertical slice: sample, bounded DP scheduling, immediate-work baseline, grid scenarios, power/cost settings, manual order management, completion snapshots, disruption replanning, risk states, local storage and reset.
+- Tests: `npm test` 8/8 passed (Node v24.10.0); `npm run build` succeeds and creates `dist/PowerBatch.html` plus static hosting files.
+- Browser verification completed in Playwright-driven HeadlessChrome 158 against the running server: canonical flow (₦2,700 immediate vs ₦1,200 conditional, 3/3 deadlines; finish Urgent → failure → 11:00 replan → ₦2,700, 3/3, completed retained), add/edit/remove, settings validation, refresh persistence, corrupt/unavailable storage, reset, no-power, grid-arrived, finish-all, empty queue, 8-job cap, user-text escaping, keyboard/focus, 1440/390/320 layouts, contrast audit. Full evidence in `docs/RELEASE-READINESS.md`.
+- Defects fixed in `2f60691`: favicon 404, power-strip contrast (4.44–4.47:1 → ≥5.30:1), timeline label clipping, 18px disclosure target, misleading ₦0 hero in no-plan state, "0/0 orders on time" in empty state. Tests, build and browser regression re-run afterward.
+- Static deployment readiness verified locally: built `dist/` works under `/powerbatch/` subpath and standalone `dist/PowerBatch.html` via `file://`, full flow, 0 console errors.
+- GitHub CLI authenticated as `Success625` with repo scope; no `powerbatch` repository exists and no static-host CLI/token is available. Nothing pushed or published — requires owner/organizer approval.
+- Other workstreams (order intake, order acceptance assistant) were not present in this working tree at verification time; merge and re-run regression before submission.
+- No real customer research or savings validated; synthetic sample only. Optional AI natural-language intake not present in this tree. Agent-use evidence in `docs/AGENT-LOG.md`.
 
 ## Next
-1. Open standalone demo or start local server on the participant's laptop; test mobile/desktop and all critical clicks. Review typography, messaging and flow.
-2. Confirm official submission deadline. Fix any real browser issues; use remaining time for optional structured order intake only if permitted and reliable.
-3. Run tests, record actual evidence, deploy through an approved host, record a two-minute demo and prepare short PDF.
-
-## Additional verification
-- Standalone export produced successfully via `npm run build`; embedded JavaScript parsed and CSS is embedded.
-- Initial dashboard markup generated without exception and contains sample labels, ₦1,200, ₦2,700 and ₦1,500 values.
-- Local HTTP server successfully served the HTML, planner module and stylesheet.
-- These checks do not replace interactive browser verification.
+1. Owner confirms official deadline, allowed hours, repository visibility and approved static host; create/push repository and deploy `dist/`; verify live URL in a fresh browser.
+2. Review/merge order intake and acceptance assistant workstreams when available; re-run `npm test`, `npm run build` and the browser regression; rebuild `dist/`.
+3. Record two-minute demo, prepare ≤5-slide PDF, confirm submission requirements and submit with buffer.
