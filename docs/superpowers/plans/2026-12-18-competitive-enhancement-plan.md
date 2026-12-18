@@ -33,52 +33,52 @@
 
 **Files:** `lib/types.ts`, `lib/planner.ts`, `tests/planner.test.ts`
 
-- [ ] Add `OptimizeOptions { allowAssumed?, allowGenerator?, generatorFrom?, preserveOnTime? }`.
-- [ ] Test and implement `allowGenerator:false`, `generatorFrom`, and `preserveOnTime` priority in `optimize`.
-- [ ] Add negotiation, contingency and intervention contracts to `lib/types.ts`.
-- [ ] Run existing planner tests + typecheck; commit.
+- [x] Add `OptimizeOptions { allowAssumed?, allowGenerator?, generatorFrom?, preserveOnTime? }`.
+- [x] Test and implement `allowGenerator:false`, `generatorFrom`, and `preserveOnTime` priority in `optimize`.
+- [x] Add negotiation, contingency and intervention contracts to `lib/types.ts`.
+- [x] Run existing planner tests + typecheck; commit.
 
 ### Task 2: Negotiation engine (Workstream A, isolated worktree)
 
 **Files:** create `lib/negotiation.ts`, `tests/negotiation.test.ts`
 
-- [ ] TDD single-order alternative that protects existing commitments; confirmed vs conditional; no alternative within horizon; existing-displaced review case; batch joint validity; costs/tradeoffs.
-- [ ] Export `negotiateOrder(state, proposed): OrderNegotiation`.
-- [ ] Run tests/typecheck; commit on branch, report hash.
+- [x] TDD single-order alternative that protects existing commitments; confirmed vs conditional; no alternative within horizon; existing-displaced review case; batch joint validity; costs/tradeoffs.
+- [x] Export `negotiateOrder(state, proposed): OrderNegotiation`.
+- [x] Run tests/typecheck; commit on branch, report hash.
 
 ### Task 3: Contingency engine (Workstream B, isolated worktree)
 
 **Files:** create `lib/contingency.ts`, `tests/contingency.test.ts`
 
-- [ ] TDD scenario comparison (cost, generator minutes, feasibility, jobs at risk, intervention), agreement with `optimize`.
-- [ ] TDD latest safe time feasible at T and failing at T+5; disabled generator, existing infeasible, not-required, fallback-cannot-protect.
-- [ ] Export `latestSafeIntervention(state): LatestSafeIntervention` and `analyzeContingency(state): ContingencyAnalysis | null`.
-- [ ] Run tests/typecheck; commit on branch, report hash.
+- [x] TDD scenario comparison (cost, generator minutes, feasibility, jobs at risk, intervention), agreement with `optimize`.
+- [x] TDD latest safe time feasible at T and failing at T+5; disabled generator, existing infeasible, not-required, fallback-cannot-protect.
+- [x] Export `latestSafeIntervention(state): LatestSafeIntervention` and `analyzeContingency(state): ContingencyAnalysis | null`.
+- [x] Run tests/typecheck; commit on branch, report hash.
 
 ### Task 4: Reply templates and UI integration (Workstream C/E)
 
 **Files:** create `lib/replies.ts`, `tests/replies.test.ts`, `components/NegotiationCard.tsx`, `components/ContingencyDetails.tsx`; modify `components/AssessmentCard.tsx`, `components/OrderDialog.tsx`, `components/WorkspaceApp.tsx`, `lib/story.ts`.
 
-- [ ] TDD `customerReplies(assessment, negotiation, context)` for accept, conditional, alternative, conditional alternative, no alternative; no unsupported promises.
-- [ ] Add draft adoption helper for deadlines and verify reassessment before confirm.
-- [ ] Show negotiation section with adopt action and editable/copyable reply in review dialogs.
-- [ ] Add intervention line in hero and progressive-disclosure contingency comparison in power/schedule area.
-- [ ] Integrate Workstream A/B, run full suite/typecheck/build; commit.
+- [x] TDD `customerReplies(assessment, negotiation, context)` for accept, conditional, alternative, conditional alternative, no alternative; no unsupported promises.
+- [x] Add draft adoption helper for deadlines and verify reassessment before confirm.
+- [x] Show negotiation section with adopt action and editable/copyable reply in review dialogs.
+- [x] Add intervention line in hero and progressive-disclosure contingency comparison in power/schedule area.
+- [x] Integrate Workstream A/B, run full suite/typecheck/build; commit.
 
 ### Task 5: Offline/PWA (Workstream D, isolated worktree; merge only after Task 4 stable)
 
 **Files:** create `public/sw.js`, `public/icons/*`, `app/manifest.ts`, `components/ServiceWorkerRegistrar.tsx`; modify `app/layout.tsx`, `components/MessageExtractor.tsx`, `next.config.ts`.
 
-- [ ] Implement versioned cache install/update, network-first navigation, cache-first `_next/static`, no caching of `/api/*` or RSC, natural offline AI notice + manual fallback.
-- [ ] Production build + Playwright offline workflow after one online visit; verify with network disabled: open, edit order, settings, schedule, assess, finish, retain state, AI limitation; confirm API not cached.
-- [ ] Run tests/typecheck/build; commit on branch, report evidence and hash.
+- [x] Implement versioned cache install/update, network-first navigation, cache-first `_next/static`, no caching of `/api/*` or RSC, natural offline AI notice + manual fallback.
+- [x] Production build + Playwright offline workflow after one online visit; verify with network disabled: open, edit order, settings, schedule, assess, finish, retain state, AI limitation; confirm API not cached.
+- [x] Run tests/typecheck/build; commit on branch, report evidence and hash.
 
 ### Task 6: Integration, verification, release
 
 **Files:** docs (`README.md`, `docs/ARCHITECTURE.md`, `docs/SESSION-STATE.md`, `docs/AGENT-LOG.md`, `docs/DEMO-SCRIPT.md`, `docs/TEST-AND-DEMO.md`), screenshots in `docs/screenshots/`.
 
-- [ ] Merge PWA only after P0 green; resolve conflicts; full `npm test`, `npm run typecheck`, `npm run build`.
-- [ ] Production server Playwright workflows: negotiation (AI + manual/batch), alternative adoption reassessment, contingency comparison + intervention, offline, canonical demo, zero console errors.
-- [ ] Verify genuine GPT-6 Luna extraction still works (local route/UI, then hosted).
-- [ ] Capture clean production screenshots; update docs with actual observed values.
-- [ ] Commit, push main, verify Vercel production deployment, smoke test hosted URL, report honestly.
+- [x] Merge PWA only after P0 green; resolve conflicts; full `npm test`, `npm run typecheck`, `npm run build`.
+- [x] Production server Playwright workflows: negotiation (AI + manual/batch), alternative adoption reassessment, contingency comparison + intervention, offline, canonical demo, zero console errors.
+- [x] Verify genuine GPT-6 Luna extraction still works (local route/UI, then hosted).
+- [x] Capture clean production screenshots; update docs with actual observed values.
+- [x] Commit, push main, verify Vercel production deployment, smoke test hosted URL, report honestly.
