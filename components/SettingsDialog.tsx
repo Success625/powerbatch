@@ -34,6 +34,8 @@ export function SettingsDialog({
 
   const [businessName, setBusinessName] = useState(state.businessName);
   const [planningDate, setPlanningDate] = useState(state.operationalDate);
+  const [throughput, setThroughput] = useState(String(state.printer.throughputPagesPerHour));
+  const [setupMinutes, setSetupMinutes] = useState(String(state.printer.setupMinutes));
   const [workStart, setWorkStart] = useState(time(energy.workStart));
   const [workEnd, setWorkEnd] = useState(time(energy.workEnd));
   const [now, setNow] = useState(time(energy.now));
@@ -87,6 +89,15 @@ export function SettingsDialog({
       return setError('Planning time must fall within working hours.');
     }
 
+    const throughputNumber = Number(throughput);
+    if (!Number.isInteger(throughputNumber) || throughputNumber < 1 || throughputNumber > 200_000) {
+      return setError('Printer speed must be a whole number between 1 and 200,000 pages per hour.');
+    }
+    const setupNumber = Number(setupMinutes);
+    if (!Number.isInteger(setupNumber) || setupNumber < 0 || setupNumber > 240) {
+      return setError('Setup time must be a whole number of minutes between 0 and 240.');
+    }
+
     const generatorKobo = koboFromNairaInput(generatorRate);
     const gridKobo = koboFromNairaInput(gridRate);
     if (generatorKobo === null || gridKobo === null) {
@@ -135,6 +146,7 @@ export function SettingsDialog({
         ...state,
         businessName: name,
         operationalDate: planningDate,
+        printer: { throughputPagesPerHour: throughputNumber, setupMinutes: setupNumber },
         energy: nextEnergy,
       });
       onSave(candidate);
@@ -221,6 +233,48 @@ export function SettingsDialog({
         </div>
 
         <section className="rounded-xl border border-line bg-white/60 p-3.5">
+          <h3 className="mt-0 mb-1 text-[13px] font-semibold text-ink">Printer / photocopier estimate</h3>
+          <p className="mt-0 mb-3 text-[12px] leading-relaxed text-muted">
+            Used to estimate production time when an order gives copies and pages per document. You can always edit the
+            time on an order.
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-1.5">
+              <label htmlFor="throughput" className="text-[12px] text-muted">
+                Speed (pages per hour)
+              </label>
+              <input
+                id="throughput"
+                className="field-input"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={200000}
+                step={1}
+                value={throughput}
+                onChange={(event) => setThroughput(event.target.value)}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <label htmlFor="setup-minutes" className="text-[12px] text-muted">
+                Setup time per job (min)
+              </label>
+              <input
+                id="setup-minutes"
+                className="field-input"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={240}
+                step={1}
+                value={setupMinutes}
+                onChange={(event) => setSetupMinutes(event.target.value)}
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-line bg-white/60 p-3.5">
           <label className="flex cursor-pointer items-center gap-2.5 text-[13px] font-semibold text-ink">
             <input
               type="checkbox"
@@ -228,12 +282,12 @@ export function SettingsDialog({
               checked={gridOnNow}
               onChange={(event) => handleGridToggle(event.target.checked)}
             />
-            Grid power is on now (confirmed)
+            Grid power is on now
           </label>
           {gridOnNow ? (
-            <div className="mt-3 grid max-w-[220px] gap-1.5">
+            <div className="mt-3 grid max-w-[240px] gap-1.5">
               <label htmlFor="grid-until" className="text-[12px] text-muted">
-                Confirmed until
+                Expected to last until
               </label>
               <input
                 id="grid-until"
@@ -245,14 +299,15 @@ export function SettingsDialog({
             </div>
           ) : null}
           <p className="mt-2 mb-0 text-[12px] leading-relaxed text-muted">
-            Only mark grid power as on if you have confirmed it now, and set how long you expect it to last.
+            Only tick this if you have confirmed grid power is on now. Enter how long you expect it to stay on; if it
+            goes off early, report it with Grid went off.
           </p>
         </section>
 
         <section className="rounded-xl border border-line bg-white/60 p-3.5">
           <div className="grid gap-1.5">
             <label htmlFor="expected-status" className="field-label">
-              Expected grid window
+              Other grid window today
             </label>
             <select
               id="expected-status"
@@ -260,9 +315,9 @@ export function SettingsDialog({
               value={expectedStatus}
               onChange={(event) => setExpectedStatus(event.target.value as 'none' | GridWindowStatus)}
             >
-              <option value="none">No known window</option>
+              <option value="none">No other window</option>
               <option value="assumed">Expected (not confirmed)</option>
-              <option value="confirmed">Confirmed available</option>
+              <option value="confirmed">Confirmed for these times</option>
             </select>
           </div>
           {expectedStatus !== 'none' ? (

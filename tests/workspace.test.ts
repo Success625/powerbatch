@@ -9,9 +9,11 @@ import {
   validateWorkspace,
 } from '../lib/workspace';
 import {
+  applyMachineEstimate,
   blankDraft,
   draftFromExtracted,
   missingFieldsOf,
+  updateDraftField,
   validateDraftForm,
 } from '../lib/drafts';
 import { addDaysISO, parseTimeInput, time } from '../lib/format';
@@ -19,13 +21,14 @@ import type { OrderDraft } from '../lib/types';
 
 const DATE = '2026-12-18';
 
-test('sample workspace reproduces the reference figures and validates', () => {
+test('sample workspace reproduces the reference figures, printer defaults and validates', () => {
   const state = createSeed(DATE);
-  assert.equal(state.version, 2);
+  assert.equal(state.version, 3);
   assert.equal(state.operationalDate, DATE);
   assert.equal(state.jobs.length, 3);
   assert.equal(state.energy.workStart, 540);
   assert.equal(state.energy.workEnd, 1020);
+  assert.deepEqual(state.printer, { throughputPagesPerHour: 600, setupMinutes: 5 });
 
   const { plan, immediate, safe, saving, comparable } = compare(state);
   assert.equal(comparable, true);
@@ -39,7 +42,7 @@ test('sample workspace reproduces the reference figures and validates', () => {
   assert.doesNotThrow(() => validateWorkspace(state));
 });
 
-test('workspace persistence round-trips and rejects corrupt or outdated data', () => {
+test('workspace persistence round-trips and rejects corrupt, outdated or invalid data', () => {
   const state = createSeed(DATE);
   const raw = serializeWorkspace(state);
   const restored = parseStoredWorkspace(raw);
@@ -47,7 +50,7 @@ test('workspace persistence round-trips and rejects corrupt or outdated data', (
 
   assert.throws(() => parseStoredWorkspace('{not json'), /JSON/i);
   assert.throws(
-    () => parseStoredWorkspace(JSON.stringify({ ...state, version: 1 })),
+    () => parseStoredWorkspace(JSON.stringify({ ...state, version: 2 })),
     /version|unsupported|outdated/i,
   );
   assert.throws(
@@ -59,17 +62,26 @@ test('workspace persistence round-trips and rejects corrupt or outdated data', (
     /cost|incomplete|unsupported/i,
   );
   assert.throws(
+    () => parseStoredWorkspace(JSON.stringify({ ...state, printer: { throughputPagesPerHour: 0, setupMinutes: 5 } })),
+    /incomplete|unsupported/i,
+  );
+  assert.throws(
+    () => parseStoredWorkspace(JSON.stringify({ ...state, printer: { throughputPagesPerHour: 600, setupMinutes: -1 } })),
+    /incomplete|unsupported/i,
+  );
+  assert.throws(
     () => validateWorkspace({ ...state, jobs: state.jobs.map(() => ({ ...state.jobs[0], id: 'dup' })) }),
   );
 });
 
-test('missing AI duration stays missing and must be supplied by the owner', () => {
+test('missing pages or duration stays missing and is supplied or estimated by the owner', () => {
   const state = createSeed(DATE);
   const draft: OrderDraft = {
     name: 'Project document',
     customerName: null,
     jobType: 'Printing',
     quantity: 50,
+    pagesPerDocument: null,
     durationMinutes: null,
     deadline: { date: DATE, minutes: 750, raw: '12:30 this afternoon' },
     earliestStart: null,
@@ -88,14 +100,53 @@ test('missing AI duration stays missing and must be supplied by the owner', () =
   assert.equal(before.job, null);
   assert.deepEqual(before.missing, ['duration']);
 
-  const filled = validateDraftForm({ ...form, durationMinutes: '30' }, state);
-  assert.ok(filled.job);
-  assert.equal(filled.job.name, 'Project document');
-  assert.equal(filled.job.minutes, 30);
-  assert.equal(filled.job.due, 750);
-  assert.equal(filled.job.customer, undefined);
-  assert.equal(filled.job.quantity, 50);
-  assert.equal(filled.job.origin, 'ai');
+  // Supplying the missing page count derives 5 + 50×4/10 = 25 minutes from machine settings.
+  const withPages = updateDraftField(form, 'pagesPerDocument', '4', state.printer);
+  assert.equal(withPages.durationMinutes, '25');
+  assert.equal(withPages.durationOverridden, false);
+
+  const estimated = validateDraftForm(withPages, state);
+  assert.ok(estimated.job);
+  assert.equal(estimated.job.name, 'Project document');
+  assert.equal(estimated.job.minutes, 25);
+  assert.equal(estimated.job.due, 750);
+  assert.equal(estimated.job.customer, undefined);
+  assert.equal(estimated.job.quantity, 50);
+  assert.equal(estimated.job.pagesPerDocument, 4);
+  assert.equal(estimated.job.origin, 'ai');
+
+  // A stated duration is preserved as an override, and changing copies does not overwrite it.
+  const stated = draftFromExtracted({ ...draft, durationMinutes: 30 }, state);
+  assert.equal(stated.durationMinutes, '30');
+  assert.equal(stated.durationOverridden, true);
+  const moreCopies = updateDraftField({ ...stated, pagesPerDocument: '4' }, 'quantity', '100', state.printer);
+  assert.equal(moreCopies.durationMinutes, '30');
+  assert.equal(moreCopies.durationOverridden, true);
+  assert.equal(validateDraftForm(moreCopies, state).job?.minutes, 30);
+
+  // The owner can switch back to the machine estimate: 5 + 100×4/10 = 45 minutes.
+  const resetToEstimate = applyMachineEstimate(moreCopies, state.printer);
+  assert.equal(resetToEstimate.durationMinutes, '45');
+  assert.equal(resetToEstimate.durationOverridden, false);
+  // Once no longer overridden, copies changes recalculate the estimate automatically.
+  const fewerCopies = updateDraftField(resetToEstimate, 'quantity', '50', state.printer);
+  assert.equal(fewerCopies.durationMinutes, '25');
+});
+
+test('editing a manual duration marks it as an override', () => {
+  const state = createSeed(DATE);
+  const form = { ...blankDraft(state), name: 'Handouts', quantity: '50', pagesPerDocument: '4' };
+  const estimated = updateDraftField(form, 'pagesPerDocument', '4', state.printer);
+  assert.equal(estimated.durationMinutes, '25');
+  const custom = updateDraftField(estimated, 'durationMinutes', '32', state.printer);
+  assert.equal(custom.durationMinutes, '32');
+  assert.equal(custom.durationOverridden, true);
+  // Changing copies keeps the custom override.
+  const changed = updateDraftField(custom, 'quantity', '100', state.printer);
+  assert.equal(changed.durationMinutes, '32');
+  // Typing the estimate value again is treated as using the estimate.
+  const matching = updateDraftField(changed, 'durationMinutes', '45', state.printer);
+  assert.equal(matching.durationOverridden, false);
 });
 
 test('a deadline for tomorrow is not silently turned into today', () => {
@@ -114,12 +165,13 @@ test('a deadline for tomorrow is not silently turned into today', () => {
   assert.equal(state.jobs.length, 3, 'validation must not mutate the workspace');
 });
 
-test('draft validation rejects contradictory or invalid order details', () => {
+test('draft validation rejects contradictory or invalid order details and invents no deadline', () => {
   const state = createSeed(DATE);
   const base = {
     ...blankDraft(state),
     name: 'Handouts',
     durationMinutes: '30',
+    dueDate: DATE,
     readyTime: '11:00',
     dueTime: '10:00',
   };
@@ -133,11 +185,19 @@ test('draft validation rejects contradictory or invalid order details', () => {
 
   const badQuantity = validateDraftForm({ ...base, dueTime: '12:00', quantity: '0' }, state);
   assert.equal(badQuantity.job, null);
-  assert.ok(badQuantity.errors.some((error) => /Quantity/i.test(error)));
+  assert.ok(badQuantity.errors.some((error) => /Number of copies/i.test(error)));
 
+  const badPages = validateDraftForm(
+    { ...base, dueTime: '12:00', quantity: '50', pagesPerDocument: '0' },
+    state,
+  );
+  assert.equal(badPages.job, null);
+  assert.ok(badPages.errors.some((error) => /Pages per document/i.test(error)));
+
+  // Manual drafts do not pre-fill a deadline: it remains missing until the owner supplies it.
   const blank = validateDraftForm(blankDraft(state), state);
   assert.equal(blank.job, null);
-  assert.deepEqual(blank.missing, ['name', 'duration']);
+  assert.deepEqual(blank.missing, ['name', 'duration', 'deadline']);
 });
 
 test('time helpers are strict and round-trip cleanly', () => {

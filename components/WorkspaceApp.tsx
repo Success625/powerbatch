@@ -116,29 +116,38 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
   const noPlan = orders > 0 && plan.blocks.length === 0;
 
   const isEmptyWorkspace = orders === 0 && completed.length === 0;
+  const allFinished = orders === 0 && completed.length > 0;
   const heroMoney = isEmptyWorkspace
     ? '—'
-    : noPlan
-      ? historyCost > 0
-        ? formatCost(historyCost)
-        : '—'
-      : potential !== null && potential > 0
-        ? money(potential)
-        : formatCost(plan.cost);
-  const heroLabel = potential !== null && potential > 0 ? 'Potential energy savings' : 'Estimated plan cost';
+    : allFinished
+      ? formatCost(plan.cost)
+      : noPlan
+        ? historyCost > 0
+          ? formatCost(historyCost)
+          : '—'
+        : potential !== null && potential > 0
+          ? money(potential)
+          : formatCost(plan.cost);
+  const heroLabel = allFinished
+    ? 'Estimated energy cost today'
+    : potential !== null && potential > 0
+      ? 'Potential energy savings'
+      : 'Estimated plan cost';
   const heroNote = isEmptyWorkspace
     ? 'Add an order to see an energy estimate.'
-    : noPlan
-      ? historyCost > 0
-        ? 'Finished work only — remaining jobs do not fit the current power and hours.'
-        : 'No jobs fit the current power and hours.'
-      : potential !== null && potential > 0
-        ? plan.conditional
-          ? 'If the expected grid window arrives.'
-          : 'Against doing the ready jobs immediately.'
-        : potential === 0
-          ? 'No energy cost difference under these settings.'
-          : 'For the work shown in this plan.';
+    : allFinished
+      ? 'For the work finished today.'
+      : noPlan
+        ? historyCost > 0
+          ? 'Finished work only — remaining jobs do not fit the current power and hours.'
+          : 'No jobs fit the current power and hours.'
+        : potential !== null && potential > 0
+          ? plan.conditional
+            ? 'If the expected grid window arrives.'
+            : 'Against doing the ready jobs immediately.'
+          : potential === 0
+            ? 'No energy cost difference under these settings.'
+            : 'For the work shown in this plan.';
 
   const firstBlock = plan.blocks[0];
   const roundedNow = Math.ceil(energy.now / 5) * 5;
@@ -161,7 +170,11 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
     if (assessment.outcome === 'accept_conditional') {
       tail = ' The plan depends on the expected grid window.';
     } else if (assessment.outcome === 'review') {
-      tail = ' Check which existing job is affected.';
+      const names = assessment.worsenedExisting.map((change) => change.name);
+      tail =
+        names.length > 0
+          ? ` Check ${names.join(', ')} in the updated plan.`
+          : ' Check the affected job in the updated plan.';
     } else if (assessment.outcome === 'cannot_meet') {
       tail = ' The requested deadline is not met.';
     }
@@ -175,6 +188,10 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
         toast,
       );
       setModal(null);
+      requestAnimationFrame(() => {
+        const schedule = document.getElementById('schedule-title');
+        schedule?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     } catch (cause) {
       announce(cause instanceof Error ? cause.message : 'The order could not be added.');
     }
@@ -330,7 +347,7 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
             <button
               type="button"
               className="btn btn-primary min-h-[43px]"
-              onClick={() => setModal({ kind: 'new', tab: 'manual' })}
+              onClick={() => setModal({ kind: 'new', tab: 'ai' })}
               disabled={orders >= MAX_JOBS}
             >
               <Plus size={16} aria-hidden="true" /> Add order
@@ -451,7 +468,7 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
           <span>Sample scenario · Nothing here is a real electricity forecast.</span>
           <button
             type="button"
-            className="inline-flex min-h-6 items-center border-0 bg-transparent px-0 py-0.5 text-[13px] font-semibold text-evergreen underline underline-offset-[3px] hover:decoration-2"
+            className="inline-flex min-h-9 items-center border-0 bg-transparent px-0 py-1 text-[13px] font-semibold text-evergreen underline underline-offset-[3px] hover:decoration-2"
             onClick={() => setModal({ kind: 'confirm-reset' })}
           >
             Reset sample
@@ -570,9 +587,9 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
       {modal?.kind === 'confirm-reset' ? (
         <ConfirmDialog
           open
-          title="Start the example again?"
-          description="This clears your current changes and restores the three original sample orders."
-          confirmLabel="Reset example"
+          title="Start the sample again?"
+          description="This clears all changes — jobs, finished work, business details and power settings — and restores the sample shop with its three sample orders."
+          confirmLabel="Reset sample"
           danger
           onCancel={closeModal}
           onConfirm={handleReset}

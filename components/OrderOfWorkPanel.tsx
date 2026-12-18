@@ -15,7 +15,7 @@ export function OrderOfWorkPanel({ state, plan }: { state: WorkspaceState; plan:
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <h2 id="schedule-title" className="panel-title">
-            The order of work
+            Today’s schedule
           </h2>
           <p className="mt-1 mb-0 text-[13px] text-muted">
             {plan.blocks.length ? `${pluralize(plan.blocks.length, 'job')} in the plan` : 'Nothing scheduled yet'}
@@ -34,9 +34,15 @@ export function OrderOfWorkPanel({ state, plan }: { state: WorkspaceState; plan:
             const tone = sourceTone(block);
             const tagClass =
               tone === 'generator' ? 'tag-generator' : tone === 'assumed' ? 'tag-assumed' : 'tag-confirmed';
+            const volume =
+              block.quantity && block.pagesPerDocument
+                ? `${block.quantity} copies × ${block.pagesPerDocument} pages`
+                : block.quantity
+                  ? `${block.quantity} copies`
+                  : null;
             const meta = [
               block.customer,
-              block.quantity ? `Qty ${block.quantity}` : null,
+              volume,
               block.onTime ? `Due ${clock(block.due)}` : `After ${clock(block.due)} deadline`,
               `${block.end - block.start} min`,
             ]
@@ -98,7 +104,8 @@ export function OrderOfWorkPanel({ state, plan }: { state: WorkspaceState; plan:
 
       {plan.conditional ? (
         <div className="mt-3.5 rounded-lg bg-sky-soft px-3.5 py-3 text-[13px] leading-relaxed text-sky">
-          The striped blue blocks depend on the expected grid window. They are not an electricity forecast.
+          Jobs marked <strong>Expected grid</strong> depend on the expected grid window. That window is not an
+          electricity forecast.
         </div>
       ) : null}
     </section>

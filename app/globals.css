@@ -101,7 +101,7 @@
   }
 
   .edit-btn {
-    @apply inline-flex min-h-8 shrink-0 items-center rounded-md px-2 py-1.5 text-[12px] font-semibold text-evergreen hover:bg-[#eef1e9];
+    @apply inline-flex min-h-11 shrink-0 items-center rounded-md px-2 py-1.5 text-[12px] font-semibold text-evergreen hover:bg-[#eef1e9] sm:min-h-8;
   }
 
   .panel {

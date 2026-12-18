@@ -51,7 +51,10 @@ export interface Job {
   due: number;
   customer?: string;
   jobType?: string;
+  /** Number of copies or items ordered. This is not a page count. */
   quantity?: number;
+  /** Pages in one copy/document when explicitly stated or supplied by the owner. */
+  pagesPerDocument?: number;
   notes?: string;
   origin?: JobOrigin;
 }
@@ -203,7 +206,10 @@ export interface ExtractedOrderDraft {
   name: string | null;
   customerName: string | null;
   jobType: string | null;
+  /** Copies or items explicitly ordered; never a page count. */
   quantity: number | null;
+  /** Pages in one document/copy when explicitly stated; never guessed from copies. */
+  pagesPerDocument: number | null;
   /** Only populated when the message explicitly states production duration. */
   durationMinutes: number | null;
   deadline: DraftTime | null;
@@ -241,6 +247,7 @@ export interface ExtractionResponse {
 
 export type ApiErrorCode =
   | 'not_configured'
+  | 'access_denied'
   | 'invalid_request'
   | 'rate_limited'
   | 'extraction_failed'
@@ -272,12 +279,23 @@ export interface WorkspaceEvent {
   message: string;
 }
 
+export const WORKSPACE_VERSION = 3 as const;
+
+export interface PrinterSettings {
+  /** Estimated output speed of the shop's main printer/photocopier in pages per hour. */
+  throughputPagesPerHour: number;
+  /** Setup allowance in minutes added to each estimated job. */
+  setupMinutes: number;
+}
+
 export interface WorkspaceState extends PlannerState {
-  version: 2;
+  version: typeof WORKSPACE_VERSION;
   sample: boolean;
   businessName: string;
   /** The calendar day this workspace plans for (YYYY-MM-DD). */
   operationalDate: string;
   timezone: string;
+  /** Assumptions used only to estimate production time; the owner can always override. */
+  printer: PrinterSettings;
   events: WorkspaceEvent[];
 }

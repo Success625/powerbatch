@@ -42,23 +42,23 @@ export function PowerStrip({
 
       <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
         {info.canConfirmArrival ? (
-          <button type="button" className="btn btn-subtle min-h-[34px] px-2.5 py-1.5 text-[12px]" onClick={onArrived}>
+          <button type="button" className="btn btn-subtle min-h-11 px-3 py-1.5 text-[12px] sm:min-h-[34px] sm:px-2.5" onClick={onArrived}>
             Grid came on
           </button>
         ) : null}
         {info.canReportMissed ? (
-          <button type="button" className="btn btn-subtle min-h-[34px] px-2.5 py-1.5 text-[12px]" onClick={onMissed}>
+          <button type="button" className="btn btn-subtle min-h-11 px-3 py-1.5 text-[12px] sm:min-h-[34px] sm:px-2.5" onClick={onMissed}>
             Still no power
           </button>
         ) : null}
         {info.canReportWentOff ? (
-          <button type="button" className="btn btn-subtle min-h-[34px] px-2.5 py-1.5 text-[12px]" onClick={onWentOff}>
+          <button type="button" className="btn btn-subtle min-h-11 px-3 py-1.5 text-[12px] sm:min-h-[34px] sm:px-2.5" onClick={onWentOff}>
             Grid went off
           </button>
         ) : null}
         <button
           type="button"
-          className="btn btn-subtle min-h-[34px] px-2.5 py-1.5 text-[12px]"
+          className="btn btn-subtle min-h-11 px-3 py-1.5 text-[12px] sm:min-h-[34px] sm:px-2.5"
           onClick={onSettings}
         >
           {info.variant === 'none' ? 'Update power' : 'Power settings'}

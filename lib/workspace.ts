@@ -6,14 +6,16 @@ import type {
   EnergyConfig,
   GridWindow,
   Job,
+  PrinterSettings,
   WorkspaceEvent,
   WorkspaceEventType,
   WorkspaceState,
 } from './types';
-import { DEFAULT_TIMEZONE, MAX_JOBS } from './types';
+import { DEFAULT_TIMEZONE, MAX_JOBS, WORKSPACE_VERSION } from './types';
 
-export const WORKSPACE_VERSION = 2 as const;
-export const STORAGE_KEY = 'powerbatch-workspace-v2';
+export { WORKSPACE_VERSION };
+export const STORAGE_KEY = 'powerbatch-workspace-v3';
+export const DEFAULT_PRINTER: PrinterSettings = { throughputPagesPerHour: 600, setupMinutes: 5 };
 
 const gridWindowSchema = z.object({
   start: z.number().int().min(0).max(1440),
@@ -40,6 +42,7 @@ const jobFields = {
   customer: z.string().max(100).optional(),
   jobType: z.string().max(60).optional(),
   quantity: z.number().int().min(1).max(1_000_000).optional(),
+  pagesPerDocument: z.number().int().min(1).max(5000).optional(),
   notes: z.string().max(500).optional(),
   origin: z.enum(['manual', 'ai']).optional(),
 };
@@ -73,12 +76,18 @@ const eventSchema = z.object({
   message: z.string().min(1).max(240),
 });
 
+const printerSchema = z.object({
+  throughputPagesPerHour: z.number().int().min(1).max(200_000),
+  setupMinutes: z.number().int().min(0).max(240),
+});
+
 const workspaceSchema = z.object({
   version: z.literal(WORKSPACE_VERSION),
   sample: z.boolean(),
   businessName: z.string().min(1).max(80),
   operationalDate: z.string().refine(isValidISODate, 'Invalid operational date'),
   timezone: z.string().min(1).max(60),
+  printer: printerSchema,
   jobs: z.array(jobSchema).max(MAX_JOBS),
   completed: z.array(completedSchema).max(100),
   energy: energySchema,
@@ -120,6 +129,7 @@ export function createSeed(operationalDate = todayISOInTimezone()): WorkspaceSta
     businessName: 'Tanke Print Studio',
     operationalDate: date,
     timezone: DEFAULT_TIMEZONE,
+    printer: { ...DEFAULT_PRINTER },
     jobs: [
       {
         id: 'a',
@@ -191,6 +201,10 @@ export function appendEvent(
 
 export function normalizeWindows(windows: GridWindow[]): GridWindow[] {
   return [...windows].sort((a, b) => a.start - b.start || a.end - b.end);
+}
+
+export function updatePrinterSettings(state: WorkspaceState, printer: PrinterSettings): WorkspaceState {
+  return validateWorkspace({ ...state, printer });
 }
 
 export function emptyEnergy(): EnergyConfig {

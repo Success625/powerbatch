@@ -21,23 +21,14 @@ export function IncomingOrderPanel({
             Check a new order before you commit.
           </h2>
           <p className="mt-2.5 mb-0 text-[14px] leading-relaxed text-muted">
-            Paste a customer’s message. AI pulls out the order details, then PowerBatch checks it against today’s queue
-            and tells you whether it fits, what it could cost, and whether an existing customer would be affected.
+            Paste a customer’s message. AI drafts what they asked for — copies, pages, deadline — and you check it.
+            PowerBatch then shows whether the order fits, what it could cost and whether an existing customer would be
+            affected before you add it.
           </p>
-          <ol className="mt-4 mb-0 grid list-none gap-2 p-0 text-[13px] leading-relaxed text-muted">
-            <li className="flex gap-2">
-              <span className="font-semibold text-evergreen">1.</span>
-              <span>AI drafts what the customer asked for — missing details stay blank.</span>
-            </li>
-            <li className="flex gap-2">
-              <span className="font-semibold text-evergreen">2.</span>
-              <span>You check and fill in anything that was not stated.</span>
-            </li>
-            <li className="flex gap-2">
-              <span className="font-semibold text-evergreen">3.</span>
-              <span>See the fit and cost before the order joins your queue.</span>
-            </li>
-          </ol>
+          <p className="mt-3 mb-0 text-[13px] leading-relaxed text-muted">
+            Missing details stay blank rather than guessed, and production time can be estimated from your printer
+            settings or edited by hand.
+          </p>
         </div>
         <div className="rounded-xl border border-line bg-white/70 p-4 sm:p-5">
           <MessageExtractor state={state} onExtracted={onExtracted} onManual={onManual} compact />

@@ -5,15 +5,24 @@ import {
   parseTimeInput,
   time,
 } from './format';
-import type { DraftMissingField, Job, OrderDraft, WorkspaceState } from './types';
+import { estimateProductionDuration, type DurationEstimate } from './estimator';
+import type { DraftMissingField, Job, OrderDraft, PrinterSettings, WorkspaceState } from './types';
 
 export interface DraftFormValue {
   key: string;
   name: string;
   customerName: string;
   jobType: string;
+  /** Copies/items as entered; kept as text for form editing. */
   quantity: string;
+  /** Pages in one document/copy as entered. */
+  pagesPerDocument: string;
   durationMinutes: string;
+  /**
+   * True when the owner (or an explicit customer-stated duration) supplied a duration that
+   * should not be overwritten automatically by the machine estimate.
+   */
+  durationOverridden: boolean;
   readyDate: string;
   readyTime: string;
   dueDate: string;
@@ -31,14 +40,67 @@ function localKey(prefix = 'order'): string {
   return `${prefix}-${random}`;
 }
 
+function parsePositiveIntText(text: string): number | null {
+  if (!/^\d+$/.test(text.trim())) return null;
+  const value = Number(text);
+  return Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+/** Estimate from the current form values and configured machine assumptions. */
+export function estimateFromForm(form: DraftFormValue, printer: PrinterSettings): DurationEstimate | null {
+  return estimateProductionDuration(
+    parsePositiveIntText(form.pagesPerDocument),
+    parsePositiveIntText(form.quantity),
+    printer,
+  );
+}
+
+/**
+ * Central form-field update logic. Copies and pages changes refresh an automatic estimate,
+ * while an explicit/overridden duration is preserved until the owner resets it.
+ */
+export function updateDraftField<K extends keyof DraftFormValue>(
+  form: DraftFormValue,
+  field: K,
+  value: DraftFormValue[K],
+  printer: PrinterSettings,
+): DraftFormValue {
+  const next: DraftFormValue = { ...form, [field]: value };
+  if (field === 'durationMinutes') {
+    const estimate = estimateFromForm(next, printer);
+    const text = String(value ?? '').trim();
+    next.durationOverridden = text !== '' && (!estimate || text !== String(estimate.estimatedMinutes));
+    return next;
+  }
+  if (field === 'quantity' || field === 'pagesPerDocument') {
+    if (!form.durationOverridden) {
+      const estimate = estimateFromForm(next, printer);
+      next.durationMinutes = estimate ? String(estimate.estimatedMinutes) : '';
+    }
+  }
+  return next;
+}
+
+/** Replace an overridden duration with the current machine estimate. */
+export function applyMachineEstimate(form: DraftFormValue, printer: PrinterSettings): DraftFormValue {
+  const estimate = estimateFromForm(form, printer);
+  if (!estimate) return form;
+  return { ...form, durationMinutes: String(estimate.estimatedMinutes), durationOverridden: false };
+}
+
 export function draftFromExtracted(draft: OrderDraft, state: WorkspaceState): DraftFormValue {
-  return {
+  const quantity = draft.quantity != null ? String(draft.quantity) : '';
+  const pagesPerDocument = draft.pagesPerDocument != null ? String(draft.pagesPerDocument) : '';
+  const explicitDuration = draft.durationMinutes != null ? String(draft.durationMinutes) : '';
+  const base: DraftFormValue = {
     key: localKey('draft'),
     name: draft.name ?? '',
     customerName: draft.customerName ?? '',
     jobType: draft.jobType ?? '',
-    quantity: draft.quantity != null ? String(draft.quantity) : '',
-    durationMinutes: draft.durationMinutes != null ? String(draft.durationMinutes) : '',
+    quantity,
+    pagesPerDocument,
+    durationMinutes: explicitDuration,
+    durationOverridden: explicitDuration !== '',
     readyDate: draft.earliestStart?.date ?? state.operationalDate,
     readyTime:
       draft.earliestStart?.minutes != null ? time(draft.earliestStart.minutes) : time(state.energy.now),
@@ -48,21 +110,26 @@ export function draftFromExtracted(draft: OrderDraft, state: WorkspaceState): Dr
     origin: 'ai',
     aiClarification: draft.clarification,
   };
+  if (explicitDuration) return base;
+  const estimate = estimateFromForm(base, state.printer);
+  return estimate ? { ...base, durationMinutes: String(estimate.estimatedMinutes), durationOverridden: false } : base;
 }
 
 export function blankDraft(state: WorkspaceState): DraftFormValue {
-  const defaultDue = Math.min(1439, state.energy.workEnd, state.energy.now + 60);
   return {
     key: localKey('order'),
     name: '',
     customerName: '',
     jobType: '',
     quantity: '',
+    pagesPerDocument: '',
     durationMinutes: '',
+    durationOverridden: false,
     readyDate: state.operationalDate,
     readyTime: time(state.energy.now),
-    dueDate: state.operationalDate,
-    dueTime: time(defaultDue),
+    // Never invent a deadline: the owner must confirm when the customer needs it.
+    dueDate: '',
+    dueTime: '',
     notes: '',
     origin: 'manual',
     aiClarification: null,
@@ -70,13 +137,17 @@ export function blankDraft(state: WorkspaceState): DraftFormValue {
 }
 
 export function draftFromJob(job: Job, state: WorkspaceState): DraftFormValue {
-  return {
+  const quantity = job.quantity != null ? String(job.quantity) : '';
+  const pagesPerDocument = job.pagesPerDocument != null ? String(job.pagesPerDocument) : '';
+  const base: DraftFormValue = {
     key: job.id,
     name: job.name,
     customerName: job.customer ?? '',
     jobType: job.jobType ?? '',
-    quantity: job.quantity != null ? String(job.quantity) : '',
+    quantity,
+    pagesPerDocument,
     durationMinutes: String(job.minutes),
+    durationOverridden: false,
     readyDate: state.operationalDate,
     readyTime: time(job.ready),
     dueDate: state.operationalDate,
@@ -85,6 +156,8 @@ export function draftFromJob(job: Job, state: WorkspaceState): DraftFormValue {
     origin: job.origin ?? 'manual',
     aiClarification: null,
   };
+  const estimate = estimateFromForm(base, state.printer);
+  return { ...base, durationOverridden: !estimate || estimate.estimatedMinutes !== job.minutes };
 }
 
 export function missingFieldsOf(form: DraftFormValue): DraftMissingField[] {
@@ -130,9 +203,19 @@ export function validateDraftForm(form: DraftFormValue, state: WorkspaceState): 
   if (form.quantity.trim()) {
     const q = Number(form.quantity);
     if (!Number.isInteger(q) || q < 1 || q > 1_000_000) {
-      errors.push('Quantity must be a whole number above zero.');
+      errors.push('Number of copies must be a whole number above zero.');
     } else {
       quantity = q;
+    }
+  }
+
+  let pagesPerDocument: number | undefined;
+  if (form.pagesPerDocument.trim()) {
+    const pages = Number(form.pagesPerDocument);
+    if (!Number.isInteger(pages) || pages < 1 || pages > 5000) {
+      errors.push('Pages per document must be a whole number between 1 and 5,000.');
+    } else {
+      pagesPerDocument = pages;
     }
   }
 
@@ -195,6 +278,7 @@ export function validateDraftForm(form: DraftFormValue, state: WorkspaceState): 
   if (form.customerName.trim()) job.customer = form.customerName.trim();
   if (form.jobType.trim()) job.jobType = form.jobType.trim();
   if (quantity !== undefined) job.quantity = quantity;
+  if (pagesPerDocument !== undefined) job.pagesPerDocument = pagesPerDocument;
   if (form.notes.trim()) job.notes = form.notes.trim();
 
   return { job, errors: [], missing: [] };

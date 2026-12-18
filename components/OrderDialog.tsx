@@ -1,12 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AlertCircle, Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Modal } from './Modal';
 import { DraftFields } from './DraftFields';
 import { AssessmentCard } from './AssessmentCard';
 import { MessageExtractor } from './MessageExtractor';
-import { assessOrder } from '@/lib/planner';
+import { assessOrder, optimize } from '@/lib/planner';
+import { formatCost } from '@/lib/format';
 import {
   blankDraft,
   clarificationFor,
@@ -93,6 +94,7 @@ function DraftList({
               onChange={(next) =>
                 setForms((current) => current.map((item) => (item.key === next.key ? next : item)))
               }
+              printer={state.printer}
               missing={missing}
               autoFocusName={autoFocusFirst && index === 0}
               compact={compact}
@@ -140,10 +142,9 @@ function AcceptFooter({
 
   let hint = '';
   if (limitExceeded) {
-    hint = `This version supports up to eight pending jobs. Finish or remove one before adding ${pluralize(
-      forms.length,
-      'more order',
-    )}.`;
+    hint = `This version supports up to eight pending jobs. Finish or remove one before adding ${
+      forms.length === 1 ? 'another order' : `${forms.length} more orders`
+    }.`;
   } else if (error) {
     hint = error;
   } else if (!allValid) {
@@ -250,37 +251,35 @@ export function NewOrderDialog({
       onClose={onClose}
       size="wide"
     >
-      <div className="mb-4 flex gap-1 rounded-lg bg-[#eeefe7] p-1" role="tablist" aria-label="How to add the order">
+      <div className="mb-4 flex gap-1 rounded-lg bg-[#eeefe7] p-1" role="group" aria-label="How to add the order">
         <button
           type="button"
-          role="tab"
-          aria-selected={tab === 'manual'}
-          className={`flex-1 rounded-md px-3 py-2 text-[13px] font-semibold transition-colors ${
-            tab === 'manual' ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'
-          }`}
-          onClick={() => setTab('manual')}
-        >
-          Enter details
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'ai'}
-          className={`flex-1 rounded-md px-3 py-2 text-[13px] font-semibold transition-colors ${
+          aria-pressed={tab === 'ai'}
+          className={`flex-1 rounded-md px-3 py-2.5 text-[13px] font-semibold transition-colors ${
             tab === 'ai' ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'
           }`}
           onClick={() => setTab('ai')}
         >
           Paste customer message
         </button>
+        <button
+          type="button"
+          aria-pressed={tab === 'manual'}
+          className={`flex-1 rounded-md px-3 py-2.5 text-[13px] font-semibold transition-colors ${
+            tab === 'manual' ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'
+          }`}
+          onClick={() => setTab('manual')}
+        >
+          Enter details
+        </button>
       </div>
 
       {tab === 'ai' ? (
-        <div role="tabpanel">
+        <div>
           <MessageExtractor state={state} onExtracted={onExtracted} onManual={handleManual} autoFocus />
         </div>
       ) : (
-        <div role="tabpanel">
+        <div>
           <DraftList
             state={state}
             forms={forms}
@@ -387,6 +386,26 @@ export function EditOrderDialog({
     errors.unshift(`Add the ${validation.missing.map(missingFieldLabel).join(', ')}.`);
   }
 
+  const preview = useMemo(() => {
+    if (!validation.job) return null;
+    const editedState = {
+      ...state,
+      jobs: state.jobs.map((item) => (item.id === job.id ? (validation.job as Job) : item)),
+    };
+    const before = optimize(state);
+    const after = optimize(editedState);
+    const statusOf = (plan: ReturnType<typeof optimize>, id: string) => {
+      const block = plan.blocks.find((item) => item.id === id);
+      if (!block) return 'not scheduled';
+      return block.onTime ? 'on time' : 'late';
+    };
+    const affected = state.jobs
+      .filter((item) => item.id !== job.id)
+      .map((item) => ({ name: item.name, before: statusOf(before, item.id), after: statusOf(after, item.id) }))
+      .filter((change) => change.before !== change.after && change.after !== 'on time');
+    return { affected, costBefore: before.cost, costAfter: after.cost };
+  }, [validation.job, state, job.id]);
+
   return (
     <Modal
       open
@@ -395,7 +414,23 @@ export function EditOrderDialog({
       onClose={onClose}
       size="wide"
     >
-      <DraftFields value={form} onChange={setForm} missing={validation.missing} autoFocusName />
+      <DraftFields value={form} onChange={setForm} printer={state.printer} missing={validation.missing} autoFocusName />
+      {preview ? (
+        preview.affected.length > 0 ? (
+          <p className="mt-3 mb-0 rounded-lg bg-amber-soft px-3 py-2 text-[12px] leading-relaxed text-amber" role="status">
+            <strong>Saving these changes would affect:</strong>{' '}
+            {preview.affected.map((change) => `${change.name} (${change.after})`).join(', ')}. Adjust the time or
+            deadline if you need to protect them.
+          </p>
+        ) : (
+          <p className="mt-3 mb-0 text-[12px] leading-relaxed text-muted">
+            No other customer deadlines affected.{' '}
+            {preview.costBefore !== preview.costAfter
+              ? `Estimated plan cost ${formatCost(preview.costBefore)} → ${formatCost(preview.costAfter)}.`
+              : ''}
+          </p>
+        )
+      ) : null}
       {errors.length > 0 ? (
         <div className="mt-3 rounded-lg bg-brick-soft px-3 py-2 text-[12px] leading-relaxed text-brick" role="alert">
           <ul className="m-0 grid list-disc gap-1 pl-4">

@@ -44,10 +44,13 @@ export function AssessmentCard({ assessment }: { assessment: AcceptanceAssessmen
   const meta = outcomeMeta[assessment.outcome];
   const Icon = meta.icon;
   const count = assessment.items.length;
-  const primaryExtra =
-    assessment.outcome === 'accept'
-      ? assessment.safeAdditionalCost ?? assessment.additionalCost
-      : assessment.additionalCost;
+  const usesConfirmedDelta =
+    assessment.outcome === 'accept' && assessment.safeAdditionalCost !== null;
+  const primaryExtra = usesConfirmedDelta
+    ? assessment.safeAdditionalCost
+    : assessment.additionalCost;
+  const costBefore = usesConfirmedDelta ? assessment.existingSafe.cost : assessment.existing.cost;
+  const costAfter = usesConfirmedDelta ? assessment.safeWithOrder.cost : assessment.withOrder.cost;
   const extraLabel =
     assessment.outcome === 'accept'
       ? 'Estimated extra energy cost'
@@ -56,6 +59,7 @@ export function AssessmentCard({ assessment }: { assessment: AcceptanceAssessmen
         : assessment.outcome === 'cannot_meet'
           ? 'Extra energy cost if added anyway'
           : 'Net change in estimated energy cost';
+  const orderPhrase = count > 1 ? 'these orders' : 'this order';
 
   return (
     <section className={`rounded-xl border p-4 ${meta.wrapper}`} aria-label="Order acceptance assessment">
@@ -71,6 +75,11 @@ export function AssessmentCard({ assessment }: { assessment: AcceptanceAssessmen
         ) : null}
         {assessment.existingConditional && assessment.outcome !== 'cannot_meet' ? (
           <span className="text-[11px] font-semibold text-muted">Existing plan still uses expected grid power</span>
+        ) : null}
+        {assessment.outcome === 'accept' && assessment.withOrder.conditional ? (
+          <span className="text-[11px] font-semibold text-muted">
+            Cheapest plan uses expected grid; confirmed power also works
+          </span>
         ) : null}
       </div>
 
@@ -116,7 +125,7 @@ export function AssessmentCard({ assessment }: { assessment: AcceptanceAssessmen
         <div>
           <dt className="font-semibold text-muted">On-time orders</dt>
           <dd className="mt-0.5 mb-0 text-[13px] font-semibold text-ink">
-            {assessment.withOrder.onTime}/{assessment.withOrder.total} with this order
+            {assessment.withOrder.onTime}/{assessment.withOrder.total} with {orderPhrase}
             <span className="block text-[11px] font-normal text-muted">
               Before: {assessment.existing.onTime}/{assessment.existing.total}
             </span>
@@ -129,7 +138,8 @@ export function AssessmentCard({ assessment }: { assessment: AcceptanceAssessmen
             <dd className="mt-0.5 mb-0 text-[13px] font-semibold text-ink">
               {signedCost(primaryExtra)}
               <span className="block text-[11px] font-normal text-muted">
-                Plan energy estimate {formatCost(assessment.existing.cost)} → {formatCost(assessment.withOrder.cost)}
+                {usesConfirmedDelta ? 'Confirmed-power estimate' : 'Plan energy estimate'} {formatCost(costBefore)} →{' '}
+                {formatCost(costAfter)}
                 {assessment.worsenedExisting.length > 0 ? ' — not a like-for-like saving while existing work is dropped.' : ''}
               </span>
             </dd>

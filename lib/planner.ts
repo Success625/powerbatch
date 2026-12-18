@@ -70,6 +70,12 @@ function hasValidMetadata(job: Job): boolean {
   if (job.quantity !== undefined && (!integer(job.quantity) || job.quantity < 1 || job.quantity > 1_000_000)) {
     return false;
   }
+  if (
+    job.pagesPerDocument !== undefined &&
+    (!integer(job.pagesPerDocument) || job.pagesPerDocument < 1 || job.pagesPerDocument > 5000)
+  ) {
+    return false;
+  }
   if (job.notes !== undefined && (typeof job.notes !== 'string' || job.notes.length > 500)) {
     return false;
   }
@@ -656,7 +662,9 @@ export function assessOrder(state: PlannerState, proposed: Job | Job[]): Accepta
   const anyProposedScheduledSafe = items.some((item) => safeBlocks.has(item.jobId));
   const additionalCost = anyProposedScheduled ? withOrder.cost - existing.cost : null;
   const safeAdditionalCost = anyProposedScheduledSafe ? safeWithOrder.cost - existingSafe.cost : null;
-  const dependsOnAssumed = outcome === 'accept_conditional' || items.some((item) => item.conditional);
+  // "accept" means confirmed power can meet the proposed deadlines without worsening existing work,
+  // even if the cheapest schedule also happens to use the expected grid window.
+  const dependsOnAssumed = outcome === 'accept_conditional';
 
   const count = items.length;
   const isBatch = count > 1;

@@ -33,8 +33,8 @@ export function nextMove(state: WorkspaceState, plan: PlanMetrics): { title: str
       };
     }
     return {
-      title: 'A fresh day starts here.',
-      description: 'Add your first order and tell us what power you have. We’ll work out a plan for you.',
+      title: 'No jobs yet.',
+      description: 'Add your first customer order and tell us what power you have. We’ll work out a plan for you.',
     };
   }
 
@@ -54,13 +54,13 @@ export function nextMove(state: WorkspaceState, plan: PlanMetrics): { title: str
 
   let title: string;
   if (gap) {
-    title = `Wait until ${clock(first.start)} for ${first.name.toLowerCase()}.`;
+    title = `Wait until ${clock(first.start)} for ${first.name}.`;
   } else if (lastEvent === 'grid_missed' && first.source === 'generator') {
-    title = `Power didn’t return. Start with ${first.name.toLowerCase()}.`;
+    title = `Power didn’t return. Start with ${first.name}.`;
   } else if (lastEvent === 'grid_went_off' && first.source === 'generator') {
-    title = `Grid power went off. Start with ${first.name.toLowerCase()}.`;
+    title = `Grid power went off. Start with ${first.name}.`;
   } else {
-    title = `Start with ${first.name.toLowerCase()}.`;
+    title = `Start with ${first.name}.`;
   }
 
   let how: string;

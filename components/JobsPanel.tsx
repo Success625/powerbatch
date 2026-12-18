@@ -58,6 +58,14 @@ export function JobsPanel({
           sortedJobs.map((job) => {
             const status = jobStatus(job, plan, state);
             const atRisk = plan.unscheduled.some((item) => item.id === job.id) || plan.late.some((item) => item.id === job.id);
+            const volume =
+              job.quantity && job.pagesPerDocument
+                ? `${job.quantity} copies × ${job.pagesPerDocument} pages`
+                : job.quantity
+                  ? `${job.quantity} copies`
+                  : job.pagesPerDocument
+                    ? `${job.pagesPerDocument} pages each`
+                    : '';
             return (
               <div key={job.id} className="flex items-start justify-between gap-2.5 border-t border-line py-3.5 first:border-t-0 first:pt-0.5">
                 <div className="min-w-0">
@@ -71,8 +79,8 @@ export function JobsPanel({
                     {job.customer ? `${job.customer} · ` : ''}
                     {job.minutes} min ·{' '}
                     <span className={atRisk ? 'font-semibold text-brick' : ''}>Due {clock(job.due)}</span>
-                    {job.ready > now ? ` · Ready ${clock(job.ready)}` : ''}
-                    {job.quantity ? ` · Qty ${job.quantity}` : ''}
+                    {job.ready > now ? ` · Can start ${clock(job.ready)}` : ''}
+                    {volume ? ` · ${volume}` : ''}
                   </p>
                   {job.notes ? <p className="mt-1 mb-0 text-[12px] leading-normal text-muted italic">{job.notes}</p> : null}
                 </div>

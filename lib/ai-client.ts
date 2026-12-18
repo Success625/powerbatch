@@ -12,12 +12,15 @@ function isOrderDraftArray(value: unknown): value is OrderDraft[] {
 export async function requestOrderExtraction(
   message: string,
   state: WorkspaceState,
+  accessCode?: string,
 ): Promise<ExtractionClientResult> {
   let response: Response;
   try {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (accessCode?.trim()) headers['x-demo-access-code'] = accessCode.trim();
     response = await fetch('/api/extract-orders', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({
         message,
         context: {
