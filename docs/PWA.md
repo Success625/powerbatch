@@ -28,14 +28,16 @@ The worker precaches a fresh shell in a new versioned cache before `skipWaiting(
 - `components/ServiceWorkerRegistration.tsx` — client registration from the root layout
 - `components/MessageExtractor.tsx`, `lib/ai-client.ts` — offline AI notice and guard
 
-## Verified locally
+## Verified in the integrated production build
 
-Production build (`npm run build && npm run start -- -p 3117`) checked with Playwright Chromium and `context.setOffline(true)`:
+Production build (`npm run build && npm run start`, Chromium via Playwright) with all P0 negotiation and contingency features integrated and the network intentionally disabled with `context.setOffline(true)`:
 
-- Service worker activates and claims the page; reload, offline reload and new-tab offline navigation of `/` are served by the worker (`fromServiceWorker: true`, HTTP 200).
-- Offline reload: edited a locally saved order, changed generator/grid rates and planning time (replanned), saw the AI offline notice, entered a manual order with 10-copy × 2-page estimate (10 min) and assessed it as "Can accept", recorded a finished job, reloaded offline and confirmed all state and settings persisted.
-- Cache audit: only `powerbatch-shell-v1`; 15 entries (HTML, manifest, icons, CSS/JS chunks); zero `/api/` keys, zero RSC keys, zero occurrences of a synthetic typed customer message.
-- Chrome CDP reported no manifest errors and `installabilityErrors: []`.
-- Offline console: zero app errors on the offline new-tab load; the only failed request/console error was the intentional `/__offline_probe__` fetch used to confirm network was truly disabled. Zero AI API requests were made while offline.
+- Install: service worker activates and controls the page; cache `powerbatch-shell-v1` contains 15 entries (root HTML, manifest, `icon.svg`, four icons, CSS, eight JS chunks). Manifest/icons load 200; Chrome CDP reported no manifest errors and `installabilityErrors: []`.
+- Network disabled: `navigator.onLine === false` and an offline probe fetch rejected. Offline reload and fresh-tab navigation of `/` both returned HTTP 200 with `fromServiceWorker: true`.
+- Offline workflow: edited `Project handouts` from 40 to 45 minutes; changed generator rate ₦1,800 → ₦2,000/hour and planning time 09:00 → 09:10 am and replanned; saw the natural offline AI notice with Extract disabled and manual entry primary; entered a synthetic customer message and manual order (`Offline flyer`, 10 copies × 2 pages → 10 min estimate), assessed it as “Can accept”, added it, recorded `Urgent documents` finished, then reloaded offline and confirmed the clock, rates, edited duration, added order and completed history persisted.
+- Cache audit after the workflow: only `powerbatch-shell-v1`, 15 entries, zero `/api/` keys, zero RSC keys, zero occurrences of the synthetic customer message `CONFIDENTIAL-CUSTOMER-MSG-92841`, root HTML present.
+- Offline AI calls: zero `/api/*` requests. Reconnecting cleared the offline notice and re-enabled `Extract order details`.
+- Console: zero page errors; the only failed network request was the intentional `/__offline_probe__` used to prove connectivity was disabled.
+- Headers: `/sw.js` returns `Cache-Control: no-cache, no-store, must-revalidate`, `Service-Worker-Allowed: /` plus existing security headers; `/api/extract-orders` returns `Cache-Control: no-store, max-age=0`.
 
-Limits: offline support requires a secure context (HTTPS or localhost) and one complete online visit so the worker can install. AI extraction, live server HTML and anything not precached stay unavailable offline; there is no background sync or offline queued AI requests. Chromium-only browser verification.
+Limits: offline support requires a secure context (HTTPS or localhost) and one complete online visit so the worker can install. AI extraction, live server HTML and anything not precached stay unavailable offline; there is no background sync or offline queued AI requests. A two-deploy update cycle was not rehearsed; bump `CACHE_VERSION` in `public/sw.js` for breaking worker-logic changes. Browser verification is Chromium-only.
