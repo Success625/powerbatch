@@ -55,9 +55,10 @@ function render(){
   const assumed=e.windows.find(w=>w.status==='assumed'&&w.end>e.now);
   const currentGrid=e.windows.some(w=>w.status==='confirmed'&&w.start<=e.now&&w.end>e.now);
   const potential= saving===null?null:costNaira(saving);
-  const heroMoney=potential!==null&&potential>0?money(potential):price(p.cost);
+  const noPlan=state.jobs.length>0&&!p.blocks.length;
+  const heroMoney=noPlan?'—':potential!==null&&potential>0?money(potential):price(p.cost);
   const heroLabel=potential!==null&&potential>0?'Potential energy savings':'Estimated plan cost';
-  const heroNote=potential!==null&&potential>0?(p.conditional?'If the expected grid window arrives.':'Against doing the ready jobs immediately.'):(potential===0?'No energy cost difference under these settings.':'For the work shown in this plan.');
+  const heroNote=noPlan?'No jobs fit the current power and hours.':potential!==null&&potential>0?(p.conditional?'If the expected grid window arrives.':'Against doing the ready jobs immediately.'):(potential===0?'No energy cost difference under these settings.':'For the work shown in this plan.');
   const total=p.total, risk=p.unscheduled.length+p.late.length, orders=state.jobs.length;
   const historyCost=state.completed.reduce((n,c)=>n+c.cost,0);
   const max=Math.max(p.cost,immediate.cost,1);
@@ -71,7 +72,7 @@ function render(){
       <div><p class="eyebrow">Your next move</p><h2 id="next-action">${esc(narrative.title)}</h2><p class="hero-description">${esc(narrative.desc)}</p>
         <div class="hero-actions">${canFinish(first)?`<button class="button light" data-action="finish">✓ Mark job finished</button>`:!orders?`<button class="button light" data-action="new">+ Add first job</button>`:`<button class="button light" data-action="settings">Update power &amp; time</button>`}${canFinish(first)?'<button class="button outline-light" data-action="settings">Power settings</button>':''}</div>
       </div>
-      <div class="hero-side"><span class="hero-side-label">${heroLabel}</span><strong class="hero-side-number">${heroMoney}</strong><p class="hero-side-note">${heroNote}</p><div class="hero-side-divider"></div><p class="hero-side-note secondary-metric"><strong style="color:#f9f9f1">${p.onTime}/${total} orders on time</strong> ${p.conditional?'in this conditional plan':'under these settings'}</p></div>
+      <div class="hero-side"><span class="hero-side-label">${heroLabel}</span><strong class="hero-side-number">${heroMoney}</strong><p class="hero-side-note">${heroNote}</p><div class="hero-side-divider"></div><p class="hero-side-note secondary-metric">${total?`<strong style="color:#f9f9f1">${p.onTime}/${total} orders on time</strong> ${p.conditional?'in this conditional plan':'under these settings'}`:'<strong style="color:#f9f9f1">No orders yet</strong> Add a job to start planning.'}</p></div>
     </section>
     <section class="power-strip ${assumed?'assumed':''}">
       <div class="power-info"><span class="power-symbol" aria-hidden="true">↯</span><div><strong>${assumed?'Power check at '+clock(Math.max(e.now,assumed.start)):currentGrid?'Grid power confirmed':'No confirmed grid window'}</strong><p>${assumed?'You’ve allowed for grid power from '+clock(assumed.start)+' to '+clock(assumed.end)+'. Confirm what actually happens.':currentGrid?'Your plan can use the confirmed window.':'The plan uses the generator only if it is available.'}</p></div></div>
