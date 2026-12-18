@@ -249,8 +249,11 @@ export function validateDraftForm(form: DraftFormValue, state: WorkspaceState): 
 
   let ready: number | null = null;
   let due: number | null = null;
-  const readyDateOk = dateError('earliest start', form.readyDate);
-  const dueDateOk = dateError('deadline', form.dueDate);
+  const readyDateOk = form.readyDate.trim()
+    ? dateError('earliest start', form.readyDate)
+    : (errors.push('Choose a valid earliest start date.'), false);
+  // An empty deadline is reported through missingFields instead of a duplicate format error.
+  const dueDateOk = form.dueDate.trim() ? dateError('deadline', form.dueDate) : true;
   if (form.readyTime.trim()) {
     ready = parseTimeInput(form.readyTime);
     if (ready === null) errors.push('Enter the earliest start time as HH:MM.');
