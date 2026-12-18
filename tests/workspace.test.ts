@@ -17,7 +17,7 @@ import {
   updateDraftField,
   validateDraftForm,
 } from '../lib/drafts';
-import { addDaysISO, parseTimeInput, time } from '../lib/format';
+import { addDaysISO, parseTimeInput, time, todayISOInTimezone } from '../lib/format';
 import type { OrderDraft } from '../lib/types';
 
 const DATE = '2026-12-18';
@@ -225,4 +225,14 @@ test('time helpers are strict and round-trip cleanly', () => {
   assert.equal(parseTimeInput('25:00'), null);
   assert.equal(parseTimeInput('12:99'), null);
   assert.equal(time(750), '12:30');
+});
+
+test('operational date follows West Africa Time across midnight', () => {
+  // 22:59 UTC = 23:59 WAT on 18 Dec; one minute later is 00:00 WAT on 19 Dec.
+  assert.equal(todayISOInTimezone('Africa/Lagos', new Date('2026-12-18T22:59:00Z')), '2026-12-18');
+  assert.equal(todayISOInTimezone('Africa/Lagos', new Date('2026-12-18T23:01:00Z')), '2026-12-19');
+  // A fresh sample created for the next day uses that date and stays valid.
+  const nextDay = createSeed(todayISOInTimezone('Africa/Lagos', new Date('2026-12-18T23:01:00Z')));
+  assert.equal(nextDay.operationalDate, '2026-12-19');
+  assert.doesNotThrow(() => validateWorkspace(nextDay));
 });

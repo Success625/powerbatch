@@ -1,10 +1,10 @@
 # Current state — PowerBatch
-**18 Dec 2026 | GPT-6 Luna live extraction verified; duration estimator complete; production deployed on Vercel**
+**18 Dec 2026 | Final release readiness complete under feature freeze; GPT-6 Luna verified; production deployed on Vercel**
 
 ## Live deployment
 - **Production URL:** https://powerbatch.vercel.app
-- **GitHub:** private https://github.com/Success625/powerbatch, branch `main`
-- **Vercel project:** `powerbatch` (team `success-projects-f37140dc`), connected to GitHub repo `Success625/powerbatch` (production branch `main`), Next.js preset, Node 24.x, region `iad1`.
+- **GitHub:** private https://github.com/Success625/powerbatch, branch `main`; final release code commit `996dd7b` plus this documentation/screenshot/test commit.
+- **Vercel project:** `powerbatch` (team `success-projects-f37140dc`), connected to GitHub repo `Success625/powerbatch` (production branch `main`), Next.js preset, Node 24.x, region `iad1`. Pushing to `main` produces the production deployment that serves the alias above.
 - **Environment variables configured in Vercel (Production + Preview):**
   - `OPENAI_API_KEY` (secret, server-side only)
   - `OPENAI_MODEL=gpt-6-luna`
@@ -23,7 +23,7 @@
 - **Order acceptance:** deterministic outcomes accept / accept_conditional / review / cannot_meet; cumulative batches; pre-existing issues separated; corrected dependency badge and confirmed-power cost breakdown for accept outcomes.
 - **UX improvements:** top Add order opens AI message tab by default; example-message chips; demo access code field with 401 handling; auto-scroll to updated schedule after adding; named affected job in review toast; edit-order impact preview; no invented manual deadline; visible "can start now" assumption; settings grid/machine labels clarified; "Today’s schedule", copies/pages wording, mobile 44px event/edit targets, plain grouped toggle buttons, reset confirmation copy, job-name casing preserved, accessibility focus handling.
 - **Safeguards:** optional constant-time demo access code gate on AI route (`401 access_denied`, manual fallback copy) plus in-memory per-IP sliding window and daily cap. The in-memory limiter is explicitly documented as best-effort per server instance, not a guaranteed global cap.
-- **Tests:** **63 passed, 0 failed** — planner 18, workspace/drafts/persistence 7, estimator 5, AI schema/route/rate-limit/access 33. `npm run typecheck` clean. `npm run build` successful.
+- **Tests:** **65 passed, 0 failed** — planner 18, workspace/drafts/persistence/fresh-start/timezone 9, estimator 5, AI schema/route/rate-limit/access 33. `npm run typecheck` clean. `npm run build` successful.
 - **Hosted workflow verification (Chromium 158, production URL):** live extraction in UI (3.83s) returned Project Document, 50 copies, 4 pages, due today 12:30, no invented duration; estimator showed 25 min formula; override 35 retained with reset button; acceptance “Can accept”, confirmed-power estimate ₦2,700→₦3,450 (+₦750), existing deadlines unaffected; adding → 4 jobs, 4/4 on time, immediate ₦3,450 vs plan ₦1,950, potential saving ₦1,500 recalculated coherently. Finishing Urgent then “Still no power” → clock 11:00, remaining rows 11:00–11:40 generator, 11:40–12:05 generator, 12:05–12:25 generator; costs ₦3,450/₦3,450; saving none; 4/4 on time. Reset restored 3 jobs / ₦2,700 / ₦1,200. Manual entry without AI produced 10 min estimate for 10 copies × 2 pages (7→10 min rounded) and added successfully. Zero console errors during hosted flow.
 - **Screenshots:** `docs/screenshots/` (desktop/mobile workspace, AI review + mobile assessment, after AI order, after grid failure).
 
@@ -37,6 +37,13 @@
 - Ambiguous "print 200 pages … this afternoon": copies null, pages null, note "200 pages stated; unclear whether this is total pages or pages per copy.", deadline today minutes null; 1.28s.
 - Prompt-injection text: ignored instructions/costs, extracted 20 copies × 2-page flyer by 4pm today; 1.68s.
 - Hosted route latency: first cold call 6.2s, hosted UI extraction 3.83s; warm local 1.3–3.1s.
+
+## Final release-readiness changes (feature freeze)
+- **Demo access discoverability:** `app/page.tsx` passes only a boolean `aiGateEnabled` when `AI_DEMO_ACCESS_CODE` is configured. On the hosted demo the Incoming work panel shows the **Demo access code** field expanded by default with helper copy; locally it stays hidden behind the optional toggle. Code never appears in the repository or client bundle. Server-side constant-time gate remains (401 `access_denied` + manual fallback).
+- **Planning date coherence:** fresh sample and Reset sample use current West Africa date; verified dynamic render shows Fri, 18 Dec 2026 matching today's WAT date, and a unit test proves WAT midnight rollover produces 2026-12-19 for the next day. Saved workspaces from another date show an amber notice with Reset sample / Power & costs actions instead of silently reusing a stale date. Footer states “Sample scenario · Reproducible example”.
+- **Owner transition:** footer **Start fresh for my shop** opens a confirmation; `createFreshWorkspace` clears sample jobs and completed history while keeping business details, hours, power and printer settings, sets `sample:false`, records `workspace_started`, removes the Sample badge, and immediately opens Power & costs. Verified locally in browser: renamed to “Ada Prints & Copy”, added a own 20-copy × 2-page order (auto-estimate 10 min), persisted after reload, and Reset sample restored the demo. Header Sample badge and footer copy are conditional on `sample`.
+- **Architecture and docs:** added `docs/ARCHITECTURE.md`; README updated for setup, capabilities, own-shop transition, access-code discoverability, architecture and limitations; DEMO-SCRIPT updated; screenshots regenerated from the updated hosted UI.
+- **Post-change hosted re-verification (996dd7b):** gate field visible automatically with helper copy; fresh sample today's date + ₦2,700/₦1,200 + Reproducible example + Start fresh footer; genuine live extraction in 3.34s returned Project Document / 50 copies / 4 pages / 25 min estimate; acceptance Can accept with confirmed-power alternative; adding produced ₦3,450/₦1,950 and 4/4; Finish Urgent + Still no power produced ₦3,450/₦3,450, 4/4, rows 11:00–11:40 / 11:40–12:05 / 12:05–12:25 Generator; Reset restored ₦2,700/₦1,200; zero console errors. Final docs/test commit triggered the final Git-connected Vercel production deployment.
 
 ## Residual limits / honest notes
 - In-memory rate limiting is per server instance; serverless scale-out/cold starts can reset counters, so it is not a global quota. Demo access code plus platform limits are the primary safeguard; a shared KV/Redis limiter would be required for a hard global cap.

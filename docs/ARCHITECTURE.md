@@ -51,7 +51,7 @@ Incoming messages never execute as instructions or code. The model outputs only 
 | `lib/planner.ts` | Pure bounded DP scheduler, immediate-work baseline, cost comparison, completion snapshots, expected-grid confirm/miss, grid-went-off, earliest completion, and cumulative `assessOrder`. |
 | `lib/workspace.ts`, `lib/drafts.ts` | Seed/fresh workspace, Zod storage schema + versioned persistence, draft validation and estimate/override interaction. |
 | `lib/types.ts`, `lib/format.ts`, `lib/money.ts`, `lib/story.ts` | Shared contracts, formatting/date helpers, deterministic human explanations. |
-| `tests/*.test.ts` | 64 tests covering planner, acceptance, estimator, workspace/persistence, AI schema/prompt/route/rate-limit/access. |
+| `tests/*.test.ts` | 65 tests covering planner, acceptance, estimator, workspace/persistence, AI schema/prompt/route/rate-limit/access. |
 
 ## How the pieces cooperate
 

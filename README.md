@@ -107,7 +107,7 @@ Workspace state (business details, printer settings, jobs, completed history, po
 ## Checks
 
 ```sh
-npm test        # 64 domain, acceptance, estimator, persistence, draft, AI schema/route/rate-limit/access tests
+npm test        # 65 domain, acceptance, estimator, persistence, draft, AI schema/route/rate-limit/access tests
 npm run typecheck
 npm run build
 npm run start   # production server after build

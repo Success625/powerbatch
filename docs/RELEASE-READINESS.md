@@ -3,7 +3,7 @@
 **Date:** 18 Dec 2026 (evening)
 **Repository:** private `Success625/powerbatch`, branch `main`
 **Production URL:** https://powerbatch.vercel.app
-**Code commit:** `d070788` (deployed via Vercel CLI; Git history through `4f76482`; docs/screenshots in following commit)
+**Code commit:** `996dd7b` (final release readiness; previous production code `d070788`, history through `4f76482`; final docs/screenshots/test commit follows)
 **Browser:** Playwright-driven HeadlessChrome 158 on Linux, dev and hosted production
 
 ## 1. Stack and architecture
@@ -17,7 +17,7 @@
 
 | Command | Result |
 |---|---|
-| `npm test` | **63 passed, 0 failed** — planner 18, workspace/drafts 7, estimator 5, AI schema/route/rate-limit/access 33 |
+| `npm test` | **65 passed, 0 failed** — planner 18, workspace/drafts/fresh-start/timezone 9, estimator 5, AI schema/route/rate-limit/access 33 |
 | `npm run typecheck` | Exit 0 |
 | `npm run build` | Exit 0; Next.js production build |
 | `vercel --prod --yes` | Deployment ready; production alias https://powerbatch.vercel.app |
@@ -96,6 +96,16 @@ Captured from production `https://powerbatch.vercel.app`:
 - `docs/screenshots/desktop-workspace.png`, `mobile-workspace.png`
 - `docs/screenshots/desktop-ai-review.png`, `mobile-ai-review.png`, `mobile-ai-review-assessment.png`
 - `docs/screenshots/desktop-after-ai-order.png`, `desktop-after-grid-failure.png`
+
+## 8b. Final release-readiness verification (feature freeze, code `996dd7b`)
+
+- **Hosted demo access discoverability:** `app/page.tsx` passes only the boolean gate-enabled state. Hosted production now renders the **Demo access code (required on this hosted demo)** field expanded by default above Extract order details, with helper copy pointing to manual entry/planning alternatives. Locally the field stays hidden behind the optional toggle. Verified in hosted HTML and browser; code value remains only in Vercel env and owner handoff, not in the repository.
+- **Planning date:** fresh hosted sample showed “Fri, 18 Dec 2026” matching today's West Africa date; unit test verifies WAT midnight rollover selects 19 Dec for a 00:01 WAT instant. Stale saved workspace (simulated 17 Dec) displayed the honest notice with Reset sample / Power & costs actions; reset restored 18 Dec and cleared the notice.
+- **Owner transition:** footer **Start fresh for my shop** verified in local browser: confirmation copy lists what clears/keeps; confirming cleared sample jobs/completed, set sample false, removed the Sample badge, and opened Power & costs focused on business name. Renamed to “Ada Prints & Copy”, added a 20 copies × 2 pages order (10 min estimate, acceptance Can accept), persisted across reload, and Reset sample restored Tanke Print Studio / ₦2,700 / ₦1,200. Pure `createFreshWorkspace` covered by test.
+- **Hosted re-verification after change (production URL):** fresh sample ₦2,700/₦1,200, ₦1,500 potential saving, gate field visible with helper; live GPT-6 Luna extraction in **3.34s** returned Project Document, 50 copies, 4 pages, due 12:30, 25 min estimate; acceptance Can accept with confirmed-power alternative; adding produced 4 jobs, **₦3,450/₦1,950**, ₦1,500 saving, 4/4 on time; Finish Urgent + Still no power produced rows 11:00–11:40, 11:40–12:05, 12:05–12:25 Generator, **₦3,450/₦3,450**, no saving, 4/4; Reset restored ₦2,700/₦1,200; zero console errors. API unauthorised request remains 401 access_denied.
+- **Screenshots regenerated** from this updated hosted deployment (all seven files under `docs/screenshots/`).
+- **Checks:** `npm test` 65/65, `npm run typecheck` exit 0, `npm run build` exit 0.
+- **Deployment:** final docs/test commit pushed to `main`; Vercel Git integration builds and aliases production; verified deployed content matches the new release markers (gate field, Start fresh, Reproducible example).
 
 ## 9. Residual risks and limits
 
