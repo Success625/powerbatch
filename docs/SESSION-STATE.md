@@ -4,7 +4,7 @@
 ## Live deployment
 - **Production URL:** https://powerbatch.vercel.app
 - **GitHub:** https://github.com/Success625/powerbatch, branch `main` (public).
-- **v1.1 release code:** merged in `f51e421` (`feat/negotiation` merge `d988d99`, `feat/contingency` merge `79271d2`, UI/replies commit `a037b23`, `feat/pwa-offline` merge `f51e421`); docs commit `5d77c07` pushed and deployed production (`powerbatch-p42s293cp-success-projects-f37140dc.vercel.app`, status Ready, alias https://powerbatch.vercel.app). Final screenshot/session-state commit follows and triggers the final docs deployment.
+- **v1.1 release code:** merged in `f51e421` (`feat/negotiation` merge `d988d99`, `feat/contingency` merge `79271d2`, UI/replies commit `a037b23`, `feat/pwa-offline` merge `f51e421`); docs commit `5d77c07` pushed and deployed production (`powerbatch-p42s293cp-success-projects-f37140dc.vercel.app`, status Ready, alias https://powerbatch.vercel.app). Screenshots and session-state evidence are in `c2e947b`; a final README visibility correction follows and triggers the final docs deployment.
 - **Stable checkpoint:** annotated tag `v1.1-stable` at `f4c307b` (pushed to origin) preserves the previous submission-ready release.
 - **Vercel project:** `powerbatch` (team `success-projects-f37140dc`), connected to GitHub `Success625/powerbatch` production branch `main`, Next.js preset, Node 24.x, region `iad1`.
 - **Environment variables (unchanged):** `OPENAI_API_KEY` (server-only secret), `OPENAI_MODEL=gpt-6-luna`, `OPENAI_REASONING_EFFORT=low`, `AI_RATE_LIMIT_MAX=8`, `AI_RATE_LIMIT_WINDOW_SECONDS=600`, `AI_DAILY_REQUEST_CAP=120`; `AI_DEMO_ACCESS_CODE` intentionally removed/disabled; public demo remains ungated.

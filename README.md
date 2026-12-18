@@ -149,7 +149,7 @@ npm run start   # production server after build
 
 ## Deployment
 
-- Repository: https://github.com/Success625/powerbatch (private)
+- Repository: https://github.com/Success625/powerbatch (public)
 - Vercel project `powerbatch` under `success-projects-f37140dc`, linked to GitHub `Success625/powerbatch` production branch `main`.
 - Production URL: https://powerbatch.vercel.app
 - Environment variables are stored in Vercel (Production and Preview) and mirrored locally in `.env.local` (ignored by Git).
