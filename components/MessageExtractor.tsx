@@ -48,8 +48,7 @@ export function MessageExtractor({
   const codeId = `${uid}-code`;
   const [message, setMessage] = useState('');
   const [accessCode, setAccessCode] = useState('');
-  const [showCode, setShowCode] = useState(gateEnabled);
-  const codeVisible = gateEnabled || showCode;
+  const codeVisible = gateEnabled;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -85,7 +84,6 @@ export function MessageExtractor({
     const result = await requestOrderExtraction(trimmed, state, accessCode);
     setLoading(false);
     if (!result.ok) {
-      if (result.code === 'access_denied') setShowCode(true);
       setError(result.message);
       return;
     }
@@ -172,37 +170,15 @@ export function MessageExtractor({
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="m-0 max-w-[430px] text-[12px] leading-relaxed text-muted">
-          AI prepares a draft only. You check every detail before it is added.
-        </p>
-        {!gateEnabled ? (
-          <button
-            type="button"
-            className="text-[12px] font-semibold text-evergreen underline underline-offset-2 hover:no-underline"
-            onClick={() => setShowCode((current) => !current)}
-            aria-expanded={showCode}
-            aria-controls={codeId}
-          >
-            {showCode ? 'Hide demo access code' : 'Demo access code'}
-          </button>
-        ) : null}
-      </div>
+      <p className="m-0 max-w-[430px] text-[12px] leading-relaxed text-muted">
+        AI prepares a draft only. You check every detail before it is added.
+      </p>
 
       {error ? (
         <div className="flex items-start gap-2 rounded-lg bg-brick-soft px-3 py-2.5 text-[13px] leading-relaxed text-brick" role="alert">
           <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <div>
             <p className="m-0">{error}</p>
-            {error.toLowerCase().includes('access code') && !codeVisible ? (
-              <button
-                type="button"
-                className="mt-1.5 font-semibold underline underline-offset-2 hover:no-underline"
-                onClick={() => setShowCode(true)}
-              >
-                Enter demo access code
-              </button>
-            ) : null}
             <button
               type="button"
               className="mt-1.5 block font-semibold underline underline-offset-2 hover:no-underline"
