@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f6f4ed;
+  --color-cream: #fffdf8;
+  --color-ink: #1d3027;
+  --color-muted: #5d6b63;
+  --color-line: #dcded2;
+  --color-evergreen: #23493b;
+  --color-deep: #203c32;
+  --color-lime: #d7e8a0;
+  --color-amber: #8c4c13;
+  --color-amber-soft: #faecd4;
+  --color-sky: #2c557c;
+  --color-sky-soft: #e6edf7;
+  --color-leaf: #236447;
+  --color-leaf-soft: #e0efe3;
+  --color-brick: #a43935;
+  --color-brick-soft: #fbe8e4;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  summary:focus-visible {
+    outline: 3px solid #417db1;
+    outline-offset: 3px;
+  }
+
+  dialog::backdrop {
+    background: rgba(24, 43, 35, 0.47);
+    backdrop-filter: blur(2px);
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2.5 text-[14px] leading-tight font-semibold whitespace-nowrap transition-colors disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-evergreen text-white hover:bg-[#183d30];
+  }
+
+  .btn-subtle {
+    @apply border-line bg-transparent text-ink hover:bg-[#edeee4];
+  }
+
+  .btn-light {
+    @apply bg-lime text-deep hover:bg-[#e3f0b4];
+  }
+
+  .btn-outline-light {
+    @apply border-[#789184] bg-transparent text-[#f3f6e9] hover:bg-[#345348];
+  }
+
+  .btn-danger {
+    @apply bg-brick text-white hover:bg-[#8f302d];
+  }
+
+  .btn-small {
+    @apply min-h-[38px] px-3.5 py-2 text-[13px];
+  }
+
+  .edit-btn {
+    @apply inline-flex min-h-8 shrink-0 items-center rounded-md px-2 py-1.5 text-[12px] font-semibold text-evergreen hover:bg-[#eef1e9];
+  }
+
+  .panel {
+    @apply min-w-0 rounded-[13px] border border-line bg-cream p-5 sm:p-6;
+  }
+
+  .panel-title {
+    @apply m-0 text-[20px] font-bold tracking-[-0.02em] text-ink sm:text-[21px];
+  }
+
+  .field-label {
+    @apply text-[13px] font-semibold text-ink;
+  }
+
+  .field-input {
+    @apply min-h-11 w-full min-w-0 rounded-[7px] border border-[#ced3c7] bg-white px-3 py-2.5 text-[14px] text-ink placeholder:text-[#7b857e];
+  }
+
+  .field-input:focus {
+    border-color: var(--color-evergreen);
+  }
+
+  .tag {
+    @apply inline-flex items-center gap-1 rounded-[5px] px-2 py-1 text-[11px] font-semibold whitespace-nowrap;
+  }
+
+  .tag-generator {
+    @apply bg-amber-soft text-amber;
+  }
+
+  .tag-assumed {
+    @apply border border-dashed border-[#8da7c7] bg-sky-soft text-sky;
+  }
+
+  .tag-confirmed {
+    @apply bg-leaf-soft text-leaf;
+  }
+
+  .tag-late {
+    @apply bg-brick-soft text-brick;
+  }
+}
+
+/* Decorative diagonal hatch in the hero, matching the approved prototype direction. */
+.hero-pattern::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: 46%;
+  opacity: 0.15;
+  background: repeating-linear-gradient(-48deg, transparent 0, transparent 22px, #8aa69a 23px, #8aa69a 24px);
+  mask-image: linear-gradient(90deg, transparent, #000);
+}
+
+.segment-assumed {
+  background: repeating-linear-gradient(135deg, #e0e8f5, #e0e8f5 8px, #edf2f8 8px, #edf2f8 16px);
+}
+
+.timeline-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #c5cbc0 transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
