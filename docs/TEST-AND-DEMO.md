@@ -71,13 +71,17 @@ If time limited, prioritize T01–T11, T18, T19 and T21 if AI is implemented. Pr
 - [x] Secret scan, no real data, sample scenarios labeled.
 - [ ] Capture truthful screenshots/recording of actual working prototype (QA screenshots taken; demo recording and PDF pending).
 
-## Live result record — tested 18 Dec 2026
-Full evidence, commands and residual limits are in `docs/RELEASE-READINESS.md`.
+## Live result record — Next.js MVP tested 18 Dec 2026
+Full evidence, commands and residual limits are in `docs/RELEASE-READINESS.md`. The earlier prototype run (`2f60691`) is in Git history.
 | Test | Observed result | Pass/fail/unrun | Command/evidence | Commit |
 |---|---|---|---|---|
-| T01 | 3 jobs, no overlaps, immediate ₦2,700 vs conditional ₦1,200, 3/3 on time, comparable same-workload | PASS | `npm test`; Chromium browser check | `2f60691` |
-| T03 | After A finished at 09:30 and grid marked unavailable: A retained, B/C 11:00–12:00 generator, total ₦2,700, saving 0, 3/3 | PASS | `npm test`; Chromium browser check | `2f60691` |
-| T06 | No grid and generator unavailable: 0 scheduled, 3 unscheduled warning, 0/3 on time, hero shows "—" | PASS | Chromium browser check; `npm test` | `2f60691` |
-| T17 | Empty queue: "A fresh day starts here.", "No orders yet", no 0/0 copy | PASS | Chromium browser check | `2f60691` |
-| T19 | Valid persistence after reload; corrupted storage restores sample with warning; setItem failure warns and continues in memory | PASS | Chromium browser check | `2f60691` |
-| Others | Add/edit/remove + validation, settings validation, grid-arrived, finish-all, 8-job cap, user-text escaping, keyboard flow, 320/390/1440 responsive, subpath and `file://` builds | PASS | Chromium browser checks; see `docs/RELEASE-READINESS.md` | `2f60691` |
+| T01 | 3 jobs, no overlaps, immediate ₦2,700 vs conditional ₦1,200, ₦1,500 potential saving, 3/3 on time, same workload | PASS | `npm test`; Chromium dev + production browser | `2becdd1` |
+| T03 | After Urgent finished at 09:30 and grid marked unavailable: record retained, Project/Bulk 11:00–12:00 generator, total ₦2,700, saving 0, 3/3 | PASS | `npm test`; Chromium dev + production browser | `2becdd1` |
+| T04/T18 | Proposed 25-min order: accept (confirmed power) with +₦750, existing unaffected; generator-unavailable assumed-window case returns accept_conditional and states different workloads/no false savings | PASS | `npm test`; Chromium browser | `2becdd1` |
+| T05/T12 | Review case flags existing job pushed out; cannot-meet case shows earliest finish 09:30 after 09:20 deadline; batch assessment cumulative; invalid windows rejected | PASS | `npm test`; Chromium browser | `2becdd1` |
+| T06 | No grid and generator unavailable: 0 scheduled, 3 unscheduled warning, 0/3 on time, estimate rows show "—" | PASS | Chromium browser; `npm test` | `2becdd1` |
+| T17 | Empty queue: "A fresh day starts here.", "No orders yet", no 0/0 copy, no estimate shown | PASS | Chromium browser | `2becdd1` |
+| T19 | Versioned v2 persistence after reload; corrupt/outdated storage restores sample with warning; `setItem` failure warns and continues in memory | PASS | Chromium browser; `npm test` | `2becdd1` |
+| T20/T21 (route) | AI schema/normalizer tests: missing duration stays null and flagged, tomorrow deadline preserved/blocked, invalid output rejected, provider failure/refusal/timeout mapped to safe 502, missing key 503 fallback; mocked multi-draft review verified in browser | PASS (mock/unit) / live OpenAI UNRUN — no key configured | `npm test` (30 AI tests); Chromium mocked network | `2becdd1` |
+| T22 | Customer message sent as JSON-escaped data inside tags; system instructions treat it as untrusted; XSS job name escaped in UI | PASS | Unit prompt/schema tests; Chromium XSS check | `2becdd1` |
+| Build/deploy | `npm test` 54/54, `npm run typecheck`, `npm run build`, production `next start` + headers/API guards verified; live Vercel deploy UNRUN — no credentials | PARTIAL | See `docs/RELEASE-READINESS.md` | `2becdd1` |
