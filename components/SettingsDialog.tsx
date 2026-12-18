@@ -163,6 +163,8 @@ export function SettingsDialog({
               value={businessName}
               onChange={(event) => setBusinessName(event.target.value)}
               maxLength={80}
+              autoFocus
+              data-autofocus="true"
             />
           </div>
           <div className="grid gap-1.5">

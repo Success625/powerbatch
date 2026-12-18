@@ -35,6 +35,7 @@ export function DraftFields({ value, onChange, missing = [], autoFocusName, comp
           placeholder="e.g. Print 200 handouts"
           maxLength={100}
           autoFocus={autoFocusName}
+          data-autofocus={autoFocusName ? 'true' : undefined}
           aria-invalid={missingName || undefined}
         />
       </div>

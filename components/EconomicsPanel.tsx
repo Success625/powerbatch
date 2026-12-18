@@ -16,7 +16,8 @@ export function EconomicsPanel({
   const historyCost = completed.reduce((sum, record) => sum + record.cost, 0);
   const max = Math.max(plan.cost, immediate.cost, 1);
   const noPendingScheduled = jobs.length > 0 && plan.blocks.length === 0 && immediate.blocks.length === 0;
-  const showNoEstimate = noPendingScheduled && historyCost === 0;
+  const hasPendingScheduled = plan.blocks.length > 0 || immediate.blocks.length > 0;
+  const showNoEstimate = historyCost === 0 && !hasPendingScheduled;
   const genAvoided = immediate.gen - plan.gen;
 
   return (
@@ -50,7 +51,11 @@ export function EconomicsPanel({
           for a later window.
         </p>
 
-        {noPendingScheduled ? (
+        {jobs.length === 0 && completed.length === 0 ? (
+          <p className="mt-3 mb-0 text-[12px] leading-relaxed text-muted">
+            No orders yet. Add an order to compare the immediate and planned estimates.
+          </p>
+        ) : noPendingScheduled ? (
           <p className="mt-2.5 mb-0 text-[12px] leading-relaxed text-muted">
             None of the pending jobs can be scheduled with these settings
             {historyCost > 0 ? ', so the figures shown cover finished work only.' : ', so there is no energy estimate to compare.'}
@@ -67,7 +72,7 @@ export function EconomicsPanel({
           </p>
         )}
 
-        {!noPendingScheduled && saving !== null ? (
+        {hasPendingScheduled && saving !== null ? (
           <dl className="mt-3 grid gap-1.5 rounded-lg bg-[#f3f4ee] px-3 py-2.5 text-[12px]">
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-muted">Potential energy cost difference</dt>
@@ -90,7 +95,7 @@ export function EconomicsPanel({
           </dl>
         ) : null}
 
-        {!comparable && !noPendingScheduled ? (
+        {!comparable && !noPendingScheduled && hasPendingScheduled ? (
           <p className="mt-2 mb-0 text-[12px] leading-relaxed text-muted">
             No savings figure is shown because the workloads differ.
           </p>

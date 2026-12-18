@@ -351,7 +351,7 @@ export function ReviewExtractedDialog({
             setForms={setForms}
             validations={check.validations}
             allowRemove
-            autoFocusFirst={false}
+            autoFocusFirst
           />
           {check.assessment ? (
             <div className="mt-4">

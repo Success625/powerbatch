@@ -41,7 +41,7 @@ export function ConfirmDialog({
         </p>
       ) : null}
       <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5 border-t border-line pt-4">
-        <button type="button" className="btn btn-subtle" onClick={onCancel} autoFocus>
+        <button type="button" className="btn btn-subtle" onClick={onCancel} data-autofocus="true">
           Cancel
         </button>
         <button type="button" className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={handleConfirm}>

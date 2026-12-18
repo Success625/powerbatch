@@ -14,12 +14,25 @@ interface ModalProps {
 
 export function Modal({ open, title, description, onClose, children, size = 'default' }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (!open) {
+      if (dialog.open) dialog.close();
+      return;
+    }
+    if (!dialog.open) {
+      previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      dialog.showModal();
+      const preferred = dialog.querySelector<HTMLElement>('[data-autofocus]');
+      if (preferred) preferred.focus();
+    }
+    return () => {
+      const target = previousFocus.current;
+      if (target && document.contains(target)) target.focus();
+    };
   }, [open]);
 
   return (

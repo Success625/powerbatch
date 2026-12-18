@@ -115,25 +115,30 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
   const potential = comparison.saving === null ? null : costNaira(comparison.saving);
   const noPlan = orders > 0 && plan.blocks.length === 0;
 
-  const heroMoney = noPlan
-    ? historyCost > 0
-      ? formatCost(historyCost)
-      : '—'
-    : potential !== null && potential > 0
-      ? money(potential)
-      : formatCost(plan.cost);
+  const isEmptyWorkspace = orders === 0 && completed.length === 0;
+  const heroMoney = isEmptyWorkspace
+    ? '—'
+    : noPlan
+      ? historyCost > 0
+        ? formatCost(historyCost)
+        : '—'
+      : potential !== null && potential > 0
+        ? money(potential)
+        : formatCost(plan.cost);
   const heroLabel = potential !== null && potential > 0 ? 'Potential energy savings' : 'Estimated plan cost';
-  const heroNote = noPlan
-    ? historyCost > 0
-      ? 'Finished work only — remaining jobs do not fit the current power and hours.'
-      : 'No jobs fit the current power and hours.'
-    : potential !== null && potential > 0
-      ? plan.conditional
-        ? 'If the expected grid window arrives.'
-        : 'Against doing the ready jobs immediately.'
-      : potential === 0
-        ? 'No energy cost difference under these settings.'
-        : 'For the work shown in this plan.';
+  const heroNote = isEmptyWorkspace
+    ? 'Add an order to see an energy estimate.'
+    : noPlan
+      ? historyCost > 0
+        ? 'Finished work only — remaining jobs do not fit the current power and hours.'
+        : 'No jobs fit the current power and hours.'
+      : potential !== null && potential > 0
+        ? plan.conditional
+          ? 'If the expected grid window arrives.'
+          : 'Against doing the ready jobs immediately.'
+        : potential === 0
+          ? 'No energy cost difference under these settings.'
+          : 'For the work shown in this plan.';
 
   const firstBlock = plan.blocks[0];
   const roundedNow = Math.ceil(energy.now / 5) * 5;
@@ -446,7 +451,7 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
           <span>Sample scenario · Nothing here is a real electricity forecast.</span>
           <button
             type="button"
-            className="border-0 bg-transparent p-0 text-[13px] font-semibold text-evergreen underline underline-offset-[3px] hover:decoration-2"
+            className="inline-flex min-h-6 items-center border-0 bg-transparent px-0 py-0.5 text-[13px] font-semibold text-evergreen underline underline-offset-[3px] hover:decoration-2"
             onClick={() => setModal({ kind: 'confirm-reset' })}
           >
             Reset sample

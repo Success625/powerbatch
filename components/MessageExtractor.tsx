@@ -60,6 +60,7 @@ export function MessageExtractor({ state, onExtracted, onManual, autoFocus, comp
         maxLength={2000}
         rows={compact ? 3 : 4}
         autoFocus={autoFocus}
+        data-autofocus={autoFocus ? 'true' : undefined}
         disabled={loading}
       />
       <div className="flex flex-wrap items-center gap-2.5">
