@@ -4,8 +4,32 @@ export type ExtractionClientResult =
   | { ok: true; orders: OrderDraft[] }
   | { ok: false; message: string; code?: string };
 
+export const OFFLINE_EXTRACTION_MESSAGE =
+  'AI extraction needs an internet connection. Enter the order manually — saved work and planning still work offline.';
+
 function isOrderDraftArray(value: unknown): value is OrderDraft[] {
   return Array.isArray(value) && value.every((item) => item && typeof item === 'object');
+}
+
+/**
+ * Check whether the network is reachable. When the service worker controls the
+ * page it answers `/__connectivity` after a small network probe, because
+ * `navigator.onLine` can be unreliable (for example after a cached offline reload).
+ */
+export async function checkOnline(): Promise<boolean> {
+  if (typeof navigator === 'undefined') return true;
+  if (navigator.onLine === false) return false;
+  if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return true;
+
+  try {
+    const response = await fetch('/__connectivity', { cache: 'no-store' });
+    // A non-OK response still means the network/server answered (e.g. an older worker).
+    if (!response.ok) return true;
+    const body = (await response.json()) as { online?: unknown } | null;
+    return body?.online !== false;
+  } catch {
+    return false;
+  }
 }
 
 /** Call the server-side extraction route. Never handles API keys in the browser. */
@@ -14,6 +38,11 @@ export async function requestOrderExtraction(
   state: WorkspaceState,
   accessCode?: string,
 ): Promise<ExtractionClientResult> {
+  // Do not call, queue or replay AI requests while the browser is offline.
+  if (navigator.onLine === false || !(await checkOnline())) {
+    return { ok: false, code: 'offline', message: OFFLINE_EXTRACTION_MESSAGE };
+  }
+
   let response: Response;
   try {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
