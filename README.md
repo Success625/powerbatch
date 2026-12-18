@@ -114,6 +114,15 @@ npm run start   # production server after build
 - Production URL: https://powerbatch.vercel.app
 - Environment variables are stored in Vercel (Production and Preview) and mirrored locally in `.env.local` (ignored by Git).
 
+## Screenshots
+
+Current production captures for review are in `docs/screenshots/`:
+- `desktop-workspace.png`, `mobile-workspace.png`
+- `desktop-ai-review.png`, `mobile-ai-review.png`, `mobile-ai-review-assessment.png`
+- `desktop-after-ai-order.png`, `desktop-after-grid-failure.png`
+
+The reproducible demo sequence with actual observed values is in `docs/DEMO-SCRIPT.md`.
+
 ## Limits
 
 - Single workstation, single day, non-preemptive work, constant hourly rates, one editable expected window in the UI and up to eight pending jobs.

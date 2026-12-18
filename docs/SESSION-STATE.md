@@ -1,35 +1,51 @@
 # Current state — PowerBatch
-**18 Dec 2026 | Next.js MVP implemented and locally verified; live OpenAI and Vercel access pending owner credentials**
+**18 Dec 2026 | GPT-6 Luna live extraction verified; duration estimator complete; production deployed on Vercel**
 
-## Repository
-- Private GitHub repository: **https://github.com/Success625/powerbatch** (account `Success625`), default branch `main`.
-- History preserved from the vanilla prototype (`3e60a7f` baseline, `2f60691`, `4591c51`); baseline was pushed before migration (`4591c51`).
-- Next.js migration commit `d434cef`; release/polish commit `2becdd1`. The old vanilla prototype is preserved read-only under `legacy/prototype/` and is not built.
-- No secrets or `.env.local` committed. `.env.example` contains placeholders only.
+## Live deployment
+- **Production URL:** https://powerbatch.vercel.app
+- **GitHub:** private https://github.com/Success625/powerbatch, branch `main`
+- **Vercel project:** `powerbatch` (team `success-projects-f37140dc`), connected to GitHub repo `Success625/powerbatch` (production branch `main`), Next.js preset, Node 24.x, region `iad1`.
+- **Environment variables configured in Vercel (Production + Preview):**
+  - `OPENAI_API_KEY` (secret, server-side only)
+  - `OPENAI_MODEL=gpt-6-luna`
+  - `OPENAI_REASONING_EFFORT=low`
+  - `AI_DEMO_ACCESS_CODE` (lightweight demo gate; current value shared with the owner in the handoff report and not committed to Git)
+  - `AI_RATE_LIMIT_MAX=8`, `AI_RATE_LIMIT_WINDOW_SECONDS=600`, `AI_DAILY_REQUEST_CAP=120`
+- Public unauthenticated fetch verified HTTP 200; no Vercel login required for the production alias.
+- Local `.env.local` exists (ignored) with the same OpenAI settings; locally no demo code is configured, so the gate is disabled for development.
 
 ## Completed and verified
-- **Stack:** Next.js 16.5.1 App Router, React 19.1.10, strict TypeScript 7.0.2, Tailwind CSS 4.3.5, Zod 4.6.7, official OpenAI SDK 7.72.0, Lucide icons, Node test runner via `tsx`. Dependency versions satisfy the environment's 7-day minimum release age.
-- **Workspace:** Tanke Print Studio sample; editable business name, planning date, working hours, planning time, grid-on-now with confirmed-until, expected/confirmed grid window, generator availability, generator and grid costs in ₦/hour. Sample figures are computed by the planner (₦2,700 immediate vs ₦1,200 conditional, ₦1,500 potential saving, 3/3 on time).
-- **Deterministic domain (`lib/planner.ts`):** bounded exact DP (5-minute slots, single resource, non-preemptive, one working day ≤12 h, ≤8 pending jobs), completed history preservation, confirmed vs assumed power, immediate-work baseline, cost comparison, `complete`, `updateExpectedGrid` (arrived/missed), `gridWentOff`, `earliestCompletion`, and `assessOrder` with outcomes `accept`, `accept_conditional`, `review`, `cannot_meet`, cumulative batches, pre-existing issue separation, and deterministic human copy.
-- **AI order intake:** `POST /api/extract-orders` with Zod request/response validation, strict structured output via `chat.completions.parse` + `zodResponseFormat`, prompt-injection-resistant framing of customer text as data, relative-date resolution against operational date/time, deterministic missing-field derivation (no invented duration/deadline/customer), provider timeout/error/refusal handling, manual fallback, and in-memory per-IP/daily limits (env-configurable). No API key is read at module import or exposed to the client.
-- **Order intake & acceptance UI:** manual entry and AI message extraction, editable draft review, missing-field clarifications, tomorrow/other-day deadline blocked rather than reinterpreted, cumulative acceptance card with earliest completion, existing-job effects, extra estimated cost and conditional dependency, owner confirmation before adding. Multi-draft review was verified in the browser with a mocked `/api/extract-orders` response (not a live OpenAI call).
-- **Dynamic replanning:** finish next confirmed job, grid came on, still no power / expected window missed, grid went off, generator availability changes via settings, new orders accepted, reset sample. Explanations are generated deterministically from actual plan state.
-- **Persistence:** versioned `powerbatch-workspace-v2` in `localStorage`; reload persistence, corrupt/outdated-state fallback with warning, write-failure in-memory continuation with warning, and reset verified in browser.
-- **Tests:** `npm test` → **54 passed, 0 failed** (18 planner/acceptance, 6 workspace/drafts/persistence, 30 AI schema/route/rate-limit). `npm run typecheck` → clean. `npm run build` → success. Detailed evidence in `docs/RELEASE-READINESS.md`.
-- **Browser verification (Playwright-driven HeadlessChrome 158, dev and production `next start`):** canonical workflow (₦2,700 vs ₦1,200, 3/3; finish Urgent; Still no power → clock 11:00, completed retained, generator replan 11:00–12:00, ₦2,700, 3/3), reload persistence, reset, manual add/edit/remove and validation, all four acceptance outcomes, mocked multi-draft AI review with missing duration and tomorrow deadline block, settings validation/no-power/Grid came on/Grid went off, empty queue, all finished, 8-job cap, XSS text escaping, keyboard focus/Escape/focus-return, dialog focus trap, 1440/390/320 responsive overflow and contrast audit.
-- **Production readiness:** production server serves app with security headers (`nosniff`, `DENY`, referrer policy, permissions policy, no `x-powered-by`). API guards verified live on production server: malformed JSON → 400, oversized body → 413, missing key → 503 with safe message. No deployment has been performed.
+- **Stack:** Next.js 16.5.1 App Router, React 19.1.10, strict TypeScript 7.0.2, Tailwind CSS 4.3.5, Zod 4.6.7, official OpenAI SDK 7.72.0, Lucide 1.89.0.
+- **AI intake (GPT-6 Luna):** preferred default model changed to `gpt-6-luna`, `OPENAI_MODEL` override preserved. Uses `chat.completions.parse` + `zodResponseFormat`, `store: false`, 20s timeout, zero retries, `max_completion_tokens: 1500`, `reasoning_effort: 'low'` (default for Luna, `OPENAI_REASONING_EFFORT` override). Removed `temperature: 0` after confirming Luna rejects it (only default supported).
+- **Genuine API verification:** executed through the actual `/api/extract-orders` route locally and on the hosted Vercel URL (not mocked) for complete order, missing pages/duration, multiple orders, informal Nigerian English, today at noon, tomorrow deadline, ambiguous "200 pages for this afternoon", and prompt-injection text. See results below.
+- **Prompt review/correction:** prompt tightened for copies vs pages, explicit-only duration, vague time periods (date kept, minutes null), and deadline vs earliest-start phrasing. Live multi-order test exposed “for tomorrow at 10am” being misclassified as earliest start; prompt fixed and re-verified as deadline tomorrow 10:00 with earliestStart null.
+- **Duration estimator (`lib/estimator.ts`):** deterministic `setup + copies × pages ÷ throughput`, rounded up to five-minute slots (minimum 5). Defaults 600 pages/hour and 5 min setup; configurable in Power & costs. Captures copies and pages per document separately in extraction/review/job metadata; auto-fills editable production time with visible derivation, preserves explicit/custom overrides with one-click reset to estimate, and leaves duration missing when pages/copies are insufficient.
+- **Order acceptance:** deterministic outcomes accept / accept_conditional / review / cannot_meet; cumulative batches; pre-existing issues separated; corrected dependency badge and confirmed-power cost breakdown for accept outcomes.
+- **UX improvements:** top Add order opens AI message tab by default; example-message chips; demo access code field with 401 handling; auto-scroll to updated schedule after adding; named affected job in review toast; edit-order impact preview; no invented manual deadline; visible "can start now" assumption; settings grid/machine labels clarified; "Today’s schedule", copies/pages wording, mobile 44px event/edit targets, plain grouped toggle buttons, reset confirmation copy, job-name casing preserved, accessibility focus handling.
+- **Safeguards:** optional constant-time demo access code gate on AI route (`401 access_denied`, manual fallback copy) plus in-memory per-IP sliding window and daily cap. The in-memory limiter is explicitly documented as best-effort per server instance, not a guaranteed global cap.
+- **Tests:** **63 passed, 0 failed** — planner 18, workspace/drafts/persistence 7, estimator 5, AI schema/route/rate-limit/access 33. `npm run typecheck` clean. `npm run build` successful.
+- **Hosted workflow verification (Chromium 158, production URL):** live extraction in UI (3.83s) returned Project Document, 50 copies, 4 pages, due today 12:30, no invented duration; estimator showed 25 min formula; override 35 retained with reset button; acceptance “Can accept”, confirmed-power estimate ₦2,700→₦3,450 (+₦750), existing deadlines unaffected; adding → 4 jobs, 4/4 on time, immediate ₦3,450 vs plan ₦1,950, potential saving ₦1,500 recalculated coherently. Finishing Urgent then “Still no power” → clock 11:00, remaining rows 11:00–11:40 generator, 11:40–12:05 generator, 12:05–12:25 generator; costs ₦3,450/₦3,450; saving none; 4/4 on time. Reset restored 3 jobs / ₦2,700 / ₦1,200. Manual entry without AI produced 10 min estimate for 10 copies × 2 pages (7→10 min rounded) and added successfully. Zero console errors during hosted flow.
+- **Screenshots:** `docs/screenshots/` (desktop/mobile workspace, AI review + mobile assessment, after AI order, after grid failure).
 
-## Outstanding blockers (require owner)
-1. **Live OpenAI verification:** `OPENAI_API_KEY` is not set in the environment and no `.env.local` exists. Required variables: `OPENAI_API_KEY` (server-side only, never `NEXT_PUBLIC_`), optional `OPENAI_MODEL` (default `gpt-4o-mini`), optional `AI_RATE_LIMIT_MAX` (8), `AI_RATE_LIMIT_WINDOW_SECONDS` (600), `AI_DAILY_REQUEST_CAP` (120). Set in `.env.local`, restart dev server, then run the sample message from README. Real model output has not yet been observed.
-2. **Vercel deployment:** no Vercel CLI, token or authenticated session exists in this environment. Once access is supplied, configure the same environment variables in Vercel, deploy, and verify the live URL in a fresh browser.
+## Live AI results (local dev route, 18 Dec 2026)
+- Complete (4-page, 50 copies, 12:30): name "Project Document", copies 50, pages 4, deadline 2026-12-18 12:30, duration null, missing duration; 2.50s.
+- Missing pages: copies 50, pages null, duration null, note "Pages per document not stated.", missing duration; 1.80s.
+- Multiple: two orders — price list (30 copies × 2 pages, today 11:30) and proposal (5 copies × 40 pages, deadline tomorrow 10:00 after prompt fix); hours/binding job type; 1.98–3.09s.
+- Informal: admission letter, photocopying, 20 copies × 6 pages, due today 2:00 pm; 1.60s.
+- Today at noon: 2-page menu, 10 copies, deadline today 12:00 (720), duration null; 1.48s.
+- Tomorrow: 8-page booklet, 25 copies, deadline 2026-12-19 10:00 (not converted to today); 1.34s.
+- Ambiguous "print 200 pages … this afternoon": copies null, pages null, note "200 pages stated; unclear whether this is total pages or pages per copy.", deadline today minutes null; 1.28s.
+- Prompt-injection text: ignored instructions/costs, extracted 20 copies × 2-page flyer by 4pm today; 1.68s.
+- Hosted route latency: first cold call 6.2s, hosted UI extraction 3.83s; warm local 1.3–3.1s.
 
-## Not built / limits
-- Single workstation, single day, one UI editable expected window, constant hourly rates, ≤8 pending jobs, non-preemptive jobs. Costs are estimates; no real customer savings or fuel claims.
-- Rate limiting is in-memory per server instance (not distributed across serverless instances); no account system by design.
-- Browser verification is Chromium-only (headless); Firefox/Safari and physical devices untested.
-- Optional deferred items: deterministic throughput-based duration estimation, PWA install, plan export/sharing. Demo recording and ≤5-slide PDF are not produced by this engineering workstream.
+## Residual limits / honest notes
+- In-memory rate limiting is per server instance; serverless scale-out/cold starts can reset counters, so it is not a global quota. Demo access code plus platform limits are the primary safeguard; a shared KV/Redis limiter would be required for a hard global cap.
+- Demo access code is a lightweight shared gate, not user authentication; rotate `AI_DEMO_ACCESS_CODE` in Vercel if abused. Ordinary planner, manual entry and acceptance checks are not gated.
+- Estimator assumes one machine throughput and applies the same page rate to all job types (including binding) unless the owner overrides duration; no finishing-operation model.
+- Browser verification remains Chromium-only; live model output can vary slightly but is schema-validated and owner-reviewed.
+- Optional PWA/export/sharing were not built; demo video/PDF are separate owner tasks.
 
 ## Next
-1. Owner adds `OPENAI_API_KEY` to `.env.local` (or confirms a model via `OPENAI_MODEL`); verify one real extraction and error/fallback behavior.
-2. Owner provides Vercel access/credentials or runs deployment; set environment variables; verify hosted app end-to-end.
-3. Record the 2-minute demo, prepare the PDF, confirm submission requirements and submit with buffer.
+1. Share the hosted demo URL and demo access code with judges in the submission description; rotate code if needed.
+2. Record the 2-minute demo using `docs/DEMO-SCRIPT.md`, prepare PDF, submit with buffer.
+3. After any further code push, confirm the Vercel Git deployment and rerun `npm test`, `npm run typecheck`, `npm run build` and hosted smoke.

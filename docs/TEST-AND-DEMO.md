@@ -71,17 +71,18 @@ If time limited, prioritize T01–T11, T18, T19 and T21 if AI is implemented. Pr
 - [x] Secret scan, no real data, sample scenarios labeled.
 - [ ] Capture truthful screenshots/recording of actual working prototype (QA screenshots taken; demo recording and PDF pending).
 
-## Live result record — Next.js MVP tested 18 Dec 2026
-Full evidence, commands and residual limits are in `docs/RELEASE-READINESS.md`. The earlier prototype run (`2f60691`) is in Git history.
+## Live result record — deployed Next.js MVP tested 18 Dec 2026
+Full evidence, commands and residual limits are in `docs/RELEASE-READINESS.md`; reproducible demo values are in `docs/DEMO-SCRIPT.md`. Earlier prototype/Next-local runs are in Git history.
 | Test | Observed result | Pass/fail/unrun | Command/evidence | Commit |
 |---|---|---|---|---|
-| T01 | 3 jobs, no overlaps, immediate ₦2,700 vs conditional ₦1,200, ₦1,500 potential saving, 3/3 on time, same workload | PASS | `npm test`; Chromium dev + production browser | `2becdd1` |
-| T03 | After Urgent finished at 09:30 and grid marked unavailable: record retained, Project/Bulk 11:00–12:00 generator, total ₦2,700, saving 0, 3/3 | PASS | `npm test`; Chromium dev + production browser | `2becdd1` |
-| T04/T18 | Proposed 25-min order: accept (confirmed power) with +₦750, existing unaffected; generator-unavailable assumed-window case returns accept_conditional and states different workloads/no false savings | PASS | `npm test`; Chromium browser | `2becdd1` |
-| T05/T12 | Review case flags existing job pushed out; cannot-meet case shows earliest finish 09:30 after 09:20 deadline; batch assessment cumulative; invalid windows rejected | PASS | `npm test`; Chromium browser | `2becdd1` |
-| T06 | No grid and generator unavailable: 0 scheduled, 3 unscheduled warning, 0/3 on time, estimate rows show "—" | PASS | Chromium browser; `npm test` | `2becdd1` |
-| T17 | Empty queue: "A fresh day starts here.", "No orders yet", no 0/0 copy, no estimate shown | PASS | Chromium browser | `2becdd1` |
-| T19 | Versioned v2 persistence after reload; corrupt/outdated storage restores sample with warning; `setItem` failure warns and continues in memory | PASS | Chromium browser; `npm test` | `2becdd1` |
-| T20/T21 (route) | AI schema/normalizer tests: missing duration stays null and flagged, tomorrow deadline preserved/blocked, invalid output rejected, provider failure/refusal/timeout mapped to safe 502, missing key 503 fallback; mocked multi-draft review verified in browser | PASS (mock/unit) / live OpenAI UNRUN — no key configured | `npm test` (30 AI tests); Chromium mocked network | `2becdd1` |
-| T22 | Customer message sent as JSON-escaped data inside tags; system instructions treat it as untrusted; XSS job name escaped in UI | PASS | Unit prompt/schema tests; Chromium XSS check | `2becdd1` |
-| Build/deploy | `npm test` 54/54, `npm run typecheck`, `npm run build`, production `next start` + headers/API guards verified; live Vercel deploy UNRUN — no credentials | PARTIAL | See `docs/RELEASE-READINESS.md` | `2becdd1` |
+| T01 | 3 jobs, no overlaps, immediate ₦2,700 vs conditional ₦1,200, ₦1,500 potential saving, 3/3 on time, same workload | PASS | `npm test`; hosted Chromium flow | `d070788` |
+| T03 | After Urgent finished at 09:30 and grid marked unavailable: record retained, Project/Bulk 11:00–12:00 generator, total ₦2,700, saving 0, 3/3 | PASS | `npm test`; hosted Chromium flow | `d070788` |
+| T04/T18 | Proposed 25-min/50-copy/4-page order: accept confirmed power, extra +₦750, existing unaffected; generator-unavailable assumed-window case returns accept_conditional; different workloads no false savings | PASS | `npm test`; hosted live-AI UI flow | `d070788` |
+| T05/T12 | Review case flags existing job pushed out; cannot-meet shows earliest finish; batch cumulatively assessed; invalid windows rejected; edit preview warns on impact | PASS | `npm test`; Chromium browser | `d070788` |
+| T06 | No grid and generator unavailable: 0 scheduled, 3 unscheduled warning, 0/3 on time, estimate rows show "—" | PASS | Chromium browser; `npm test` | `d070788` |
+| T15 (estimator) | 50 copies × 4 pages at 600 pages/hr + 5 min setup = 25 min; 120 pages → 17 exact → 20 min slot; override preserved; reset to estimate; missing pages stay manual | PASS | `npm test` (estimator 5 + workspace 7); hosted UI | `d070788` |
+| T17 | Empty queue: "No jobs yet.", "No orders yet", no 0/0 copy, no estimate shown | PASS | Chromium browser | `d070788` |
+| T19 | Versioned v3 persistence after reload; corrupt/older storage restores sample with warning; `setItem` failure warns and continues in memory | PASS | Chromium browser; `npm test` (workspace 7) | `d070788` |
+| T20/T21 (live) | Genuine GPT-6 Luna calls through actual app route (local + hosted) for complete, missing pages, multiple, informal English, noon, tomorrow, ambiguous pages/deadline, prompt-injection text; missing duration never invented; provider errors mapped safe; hosted 401 gate + manual fallback | PASS | `node /tmp/opencode/live-test.mjs`; hosted UI flow; `npm test` (extraction 33) | `d070788` |
+| T22 | Customer text framed as JSON-escaped untrusted data; live injection prompt ignored instructions/costs; XSS UI escaping verified | PASS | Live API test; unit prompt/schema tests; Chromium | `d070788` |
+| Build/deploy | `npm test` 63/63, typecheck, production build, Vercel project linked to GitHub, production https://powerbatch.vercel.app returns public 200, live AI + deterministic flows verified hosted, 0 console errors | PASS | See `docs/RELEASE-READINESS.md` | `d070788` |
