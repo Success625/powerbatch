@@ -5,10 +5,12 @@ import type { OrderDraft, WorkspaceState } from '@/lib/types';
 
 export function IncomingOrderPanel({
   state,
+  aiGateEnabled = false,
   onExtracted,
   onManual,
 }: {
   state: WorkspaceState;
+  aiGateEnabled?: boolean;
   onExtracted: (orders: OrderDraft[], rawMessage: string) => void;
   onManual: (message: string) => void;
 }) {
@@ -31,7 +33,13 @@ export function IncomingOrderPanel({
           </p>
         </div>
         <div className="rounded-xl border border-line bg-white/70 p-4 sm:p-5">
-          <MessageExtractor state={state} onExtracted={onExtracted} onManual={onManual} compact />
+          <MessageExtractor
+            state={state}
+            gateEnabled={aiGateEnabled}
+            onExtracted={onExtracted}
+            onManual={onManual}
+            compact
+          />
         </div>
       </div>
     </section>

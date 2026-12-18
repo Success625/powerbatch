@@ -214,6 +214,7 @@ export function NewOrderDialog({
   state,
   initialTab = 'manual',
   initialNotes,
+  aiGateEnabled = false,
   onClose,
   onExtracted,
   onAccept,
@@ -221,6 +222,7 @@ export function NewOrderDialog({
   state: WorkspaceState;
   initialTab?: 'manual' | 'ai';
   initialNotes?: string;
+  aiGateEnabled?: boolean;
   onClose: () => void;
   onExtracted: (orders: OrderDraft[], rawMessage: string) => void;
   onAccept: (jobs: Job[], assessment: AcceptanceAssessment) => void;
@@ -276,7 +278,13 @@ export function NewOrderDialog({
 
       {tab === 'ai' ? (
         <div>
-          <MessageExtractor state={state} onExtracted={onExtracted} onManual={handleManual} autoFocus />
+          <MessageExtractor
+            state={state}
+            gateEnabled={aiGateEnabled}
+            onExtracted={onExtracted}
+            onManual={handleManual}
+            autoFocus
+          />
         </div>
       ) : (
         <div>

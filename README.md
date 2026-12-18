@@ -5,9 +5,9 @@ PowerBatch is an energy-aware production planner for small printing and photocop
 
 The demonstration uses a fictional shop, **Tanke Print Studio** in Ilorin, with synthetic orders only. PowerBatch does not forecast electricity, control a generator, claim measured savings or use real customer data.
 
-**Live demo:** https://powerbatch.vercel.app — the planner, manual entry and order acceptance work without a code. AI extraction on the hosted demo asks for the lightweight demo access code shared with judges (configured server-side via `AI_DEMO_ACCESS_CODE`).
+**Live demo:** https://powerbatch.vercel.app — the planner, manual entry and order acceptance work without a code. On the hosted demo, the Incoming work panel automatically shows the **Demo access code** field; judges enter the lightweight code shared in the submission notes (configured server-side via `AI_DEMO_ACCESS_CODE`, never stored in the repository).
 
-## Stack
+## Stack and architecture
 
 - Next.js App Router + React + strict TypeScript
 - Tailwind CSS v4
@@ -17,7 +17,7 @@ The demonstration uses a fictional shop, **Tanke Print Studio** in Ilorin, with 
 - Local browser storage for the single-day workspace
 - Node test runner (`node --test` with `tsx`) for domain, estimator, persistence and route tests
 
-The scheduling engine in `lib/planner.ts` and estimator in `lib/estimator.ts` are pure TypeScript and independent of React and Next.js. The original vanilla prototype is preserved under `legacy/prototype/` for reference only.
+The scheduling engine in `lib/planner.ts` and estimator in `lib/estimator.ts` are pure TypeScript and independent of React and Next.js. AI only drafts orders; duration estimation, scheduling, costing, acceptance and power events are deterministic. The original vanilla prototype is preserved under `legacy/prototype/` for reference only. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the concise technical architecture summary and data flow.
 
 ## Run locally
 
@@ -41,16 +41,22 @@ Without `OPENAI_API_KEY`, the planner, manual order entry, production-time estim
 | `OPENAI_API_KEY` | For AI intake | Server-side OpenAI key. Never prefix with `NEXT_PUBLIC_`; never commit or log it. |
 | `OPENAI_MODEL` | No | Model for structured extraction. Defaults to `gpt-6-luna` (GPT-6 Luna). |
 | `OPENAI_REASONING_EFFORT` | No | Low-latency reasoning setting. Defaults to `low` for GPT-6 Luna; supported: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. Not sent to non-Luna models unless explicitly set. |
-| `AI_DEMO_ACCESS_CODE` | No (set on hosted demo) | When set, AI extraction requests must include this code (entered under “Demo access code” in the incoming-order panel). Empty locally disables the gate. Manual entry, acceptance checks and planning are never gated. |
+| `AI_DEMO_ACCESS_CODE` | No (set on hosted demo) | When set, the incoming-order panel automatically shows a **Demo access code** field and AI extraction requests must include that code. Empty locally disables the gate. Manual entry, acceptance checks and planning are never gated. Never commit the code. |
 | `AI_RATE_LIMIT_MAX` | No | Best-effort requests allowed per client per window (default `8`). |
 | `AI_RATE_LIMIT_WINDOW_SECONDS` | No | Rate-limit window in seconds (default `600`). |
 | `AI_DAILY_REQUEST_CAP` | No | Best-effort daily cap per server instance (default `120`). |
 
 On Vercel these are configured in Project Settings → Environment Variables. Do not create any `NEXT_PUBLIC_` copy of any server variable.
 
+## Starting with your own shop
+
+The sample uses the current operational date (West Africa Time) when opened fresh or after **Reset sample**. If a saved workspace is still planning for an earlier date, a notice offers **Reset sample** or **Power & costs** instead of silently reinterpreting old orders.
+
+To transition from the demo to your own shop: click **Start fresh for my shop** in the footer → confirm. Sample orders and finished history are cleared, the Sample label is removed, and **Power & costs** opens immediately for business name, planning date, working hours, printer speed/setup, power and rates. Your settings are kept; add your own orders with **Add order**. **Reset sample** always brings the demo back.
+
 ## Demo flow
 
-Start from a clean sample with **Reset sample** (restores the shop, settings and three sample orders).
+Start from a clean sample with **Reset sample** (restores the shop, settings, current planning date and three sample orders).
 
 1. **Initial plan.** Urgent documents (30 min, due 10:00 am), Project handouts (40 min, due 12:30 pm) and Bulk photocopies (20 min, due 1:00 pm). Generator ₦1,800/hour, grid ₦300/hour, expected (not confirmed) grid 11:00 am–12:00 pm. The planner calculates **₦2,700** for doing jobs straight away versus **₦1,200** conditionally, **₦1,500** potential saving and **3/3** deadlines protected.
 2. **Complete urgent work.** **Mark job finished** → confirm 9:00–9:30 am on generator. The record is kept and the clock moves to 9:30 am.
@@ -101,7 +107,7 @@ Workspace state (business details, printer settings, jobs, completed history, po
 ## Checks
 
 ```sh
-npm test        # 63 domain, estimator, persistence, draft, AI schema/route/rate-limit/access tests
+npm test        # 64 domain, acceptance, estimator, persistence, draft, AI schema/route/rate-limit/access tests
 npm run typecheck
 npm run build
 npm run start   # production server after build

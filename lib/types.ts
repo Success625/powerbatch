@@ -269,7 +269,8 @@ export type WorkspaceEventType =
   | 'job_updated'
   | 'job_removed'
   | 'settings_saved'
-  | 'reset';
+  | 'reset'
+  | 'workspace_started';
 
 export interface WorkspaceEvent {
   id: string;

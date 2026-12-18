@@ -16,6 +16,7 @@ import { nextMove, powerStripInfo, sourceName } from '@/lib/story';
 import {
   STORAGE_KEY,
   appendEvent,
+  createFreshWorkspace,
   createSeed,
   parseStoredWorkspace,
   validateWorkspace,
@@ -48,12 +49,20 @@ type ModalState =
   | { kind: 'confirm-grid'; outcome: 'confirmed' | 'unavailable' }
   | { kind: 'confirm-grid-off' }
   | { kind: 'confirm-delete'; job: Job }
-  | { kind: 'confirm-reset' };
+  | { kind: 'confirm-reset' }
+  | { kind: 'confirm-fresh' };
 
-export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: WorkspaceState }) {
+export function WorkspaceApp({
+  initialWorkspace,
+  aiGateEnabled = false,
+}: {
+  initialWorkspace: WorkspaceState;
+  aiGateEnabled?: boolean;
+}) {
   const [state, setState] = useState<WorkspaceState>(initialWorkspace);
   const [loadedProblem, setLoadedProblem] = useState(false);
   const [storageProblem, setStorageProblem] = useState(false);
+  const [dateNotice, setDateNotice] = useState<{ savedDate: string; today: string } | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const [modal, setModal] = useState<ModalState | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -61,7 +70,14 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setState(parseStoredWorkspace(raw));
+      if (raw) {
+        const saved = parseStoredWorkspace(raw);
+        setState(saved);
+        const today = todayISOInTimezone();
+        if (saved.operationalDate !== today) {
+          setDateNotice({ savedDate: saved.operationalDate, today });
+        }
+      }
     } catch {
       setLoadedProblem(true);
     }
@@ -263,6 +279,7 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
       'Power settings saved. Plan updated.',
     );
     setModal(null);
+    setDateNotice(null);
   };
 
   const handleReset = () => {
@@ -273,7 +290,24 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
       'Sample restored.',
     );
     setLoadedProblem(false);
+    setDateNotice(null);
     setModal(null);
+  };
+
+  const handleStartFresh = () => {
+    try {
+      const next = createFreshWorkspace(state);
+      commit(
+        next,
+        undefined,
+        'Sample orders cleared. Add your business details, then add your orders.',
+      );
+      setLoadedProblem(false);
+      setDateNotice(null);
+      setModal({ kind: 'settings' });
+    } catch (cause) {
+      announce(cause instanceof Error ? cause.message : 'Could not start a fresh workspace.');
+    }
   };
 
   const confirmDescriptionForGrid = () => {
@@ -310,9 +344,11 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
             <span className="hidden items-center gap-2 text-[12px] text-muted md:flex">
               <span className="h-[7px] w-[7px] rounded-full bg-[#a2a89a]" aria-hidden="true" />
               <span className="max-w-[210px] truncate">{state.businessName}</span>
-              <span className="rounded bg-[#e8e9e1] px-1.5 py-0.5 text-[10px] font-bold tracking-[0.05em] text-muted uppercase">
-                Sample
-              </span>
+              {state.sample ? (
+                <span className="rounded bg-[#e8e9e1] px-1.5 py-0.5 text-[10px] font-bold tracking-[0.05em] text-muted uppercase">
+                  Sample
+                </span>
+              ) : null}
             </span>
             <button
               type="button"
@@ -355,6 +391,34 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
           </div>
         </section>
 
+        {dateNotice ? (
+          <div
+            className="mt-0 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-soft px-3.5 py-2.5 text-[13px] leading-relaxed text-amber"
+            role="status"
+          >
+            <span>
+              This saved workspace is planning for <strong>{formatDateLong(dateNotice.savedDate)}</strong>, not today (
+              {formatDateLong(dateNotice.today)}). Reset sample for today, or change the planning date in Power &amp;
+              costs.
+            </span>
+            <span className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="rounded-md border border-amber/30 bg-white/70 px-2.5 py-1 text-[12px] font-semibold hover:bg-white"
+                onClick={() => setModal({ kind: 'confirm-reset' })}
+              >
+                Reset sample
+              </button>
+              <button
+                type="button"
+                className="rounded-md border border-amber/30 bg-white/70 px-2.5 py-1 text-[12px] font-semibold hover:bg-white"
+                onClick={() => setModal({ kind: 'settings' })}
+              >
+                Power &amp; costs
+              </button>
+            </span>
+          </div>
+        ) : null}
         {loadedProblem ? (
           <p className="mt-0 mb-4 rounded-lg bg-brick-soft px-3.5 py-2.5 text-[13px] leading-relaxed text-[#83312e]" role="status">
             The saved workspace could not be read; the sample was restored.
@@ -458,6 +522,7 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
 
         <IncomingOrderPanel
           state={state}
+          aiGateEnabled={aiGateEnabled}
           onExtracted={(orders, rawMessage) => setModal({ kind: 'review-ai', drafts: orders, rawMessage })}
           onManual={(message) => setModal({ kind: 'new', tab: 'manual', initialNotes: message })}
         />
@@ -465,14 +530,29 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
         <EconomicsPanel state={state} comparison={comparison} />
 
         <div className="mt-5 flex flex-col items-start justify-between gap-3 text-[12px] leading-relaxed text-muted sm:flex-row sm:items-center">
-          <span>Sample scenario · Nothing here is a real electricity forecast.</span>
-          <button
-            type="button"
-            className="inline-flex min-h-9 items-center border-0 bg-transparent px-0 py-1 text-[13px] font-semibold text-evergreen underline underline-offset-[3px] hover:decoration-2"
-            onClick={() => setModal({ kind: 'confirm-reset' })}
-          >
-            Reset sample
-          </button>
+          <span>
+            {state.sample
+              ? 'Sample scenario · Reproducible example · Nothing here is a real electricity forecast.'
+              : 'Your workspace · Estimates only; nothing here is an electricity forecast.'}
+          </span>
+          <span className="flex flex-wrap items-center gap-4">
+            {state.sample ? (
+              <button
+                type="button"
+                className="inline-flex min-h-9 items-center border-0 bg-transparent px-0 py-1 text-[13px] font-semibold text-evergreen underline underline-offset-[3px] hover:decoration-2"
+                onClick={() => setModal({ kind: 'confirm-fresh' })}
+              >
+                Start fresh for my shop
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="inline-flex min-h-9 items-center border-0 bg-transparent px-0 py-1 text-[13px] font-semibold text-evergreen underline underline-offset-[3px] hover:decoration-2"
+              onClick={() => setModal({ kind: 'confirm-reset' })}
+            >
+              Reset sample
+            </button>
+          </span>
         </div>
       </main>
 
@@ -497,6 +577,7 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
           state={state}
           initialTab={modal.tab}
           initialNotes={modal.initialNotes}
+          aiGateEnabled={aiGateEnabled}
           onClose={closeModal}
           onExtracted={(orders, rawMessage) => setModal({ kind: 'review-ai', drafts: orders, rawMessage })}
           onAccept={handleAcceptJobs}
@@ -593,6 +674,17 @@ export function WorkspaceApp({ initialWorkspace }: { initialWorkspace: Workspace
           danger
           onCancel={closeModal}
           onConfirm={handleReset}
+        />
+      ) : null}
+
+      {modal?.kind === 'confirm-fresh' ? (
+        <ConfirmDialog
+          open
+          title="Start with your own shop?"
+          description="This clears the sample orders and finished work and removes the Sample label so you can enter your own business details and orders. Your current hours, power and printer settings stay in place and can be edited next."
+          confirmLabel="Start fresh"
+          onCancel={closeModal}
+          onConfirm={handleStartFresh}
         />
       ) : null}
     </>

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { compare } from '../lib/planner';
 import { costNaira } from '../lib/format';
 import {
+  createFreshWorkspace,
   createSeed,
   parseStoredWorkspace,
   serializeWorkspace,
@@ -40,6 +41,25 @@ test('sample workspace reproduces the reference figures, printer defaults and va
   assert.equal(costNaira(saving ?? 0), 1500);
   assert.equal(plan.conditional, true);
   assert.doesNotThrow(() => validateWorkspace(state));
+});
+
+test('starting fresh for an owner clears sample work but keeps their editable shop settings', () => {
+  const seed = createSeed(DATE);
+  const fresh = createFreshWorkspace(seed);
+  assert.equal(fresh.sample, false);
+  assert.equal(fresh.jobs.length, 0);
+  assert.equal(fresh.completed.length, 0);
+  assert.equal(fresh.businessName, seed.businessName);
+  assert.deepEqual(fresh.printer, seed.printer);
+  assert.deepEqual(fresh.energy, seed.energy);
+  assert.equal(fresh.operationalDate, DATE);
+  assert.equal(fresh.events.at(-1)?.type, 'workspace_started');
+  assert.doesNotThrow(() => validateWorkspace(fresh));
+  const { plan, immediate } = compare(fresh);
+  assert.equal(plan.blocks.length, 0);
+  assert.equal(plan.total, 0);
+  assert.equal(plan.cost, 0);
+  assert.equal(immediate.cost, 0);
 });
 
 test('workspace persistence round-trips and rejects corrupt, outdated or invalid data', () => {

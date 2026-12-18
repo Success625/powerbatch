@@ -71,6 +71,7 @@ const eventSchema = z.object({
     'job_removed',
     'settings_saved',
     'reset',
+    'workspace_started',
   ]),
   at: z.number().int().min(0).max(1440),
   message: z.string().min(1).max(240),
@@ -171,6 +172,23 @@ export function createSeed(operationalDate = todayISOInTimezone()): WorkspaceSta
     },
     events: [],
   };
+}
+
+/**
+ * Clear demo orders and history so the owner can use their own shop.
+ * Keeps the configured business details, hours, power settings and printer assumptions.
+ */
+export function createFreshWorkspace(state: WorkspaceState): WorkspaceState {
+  const base: WorkspaceState = {
+    ...state,
+    sample: false,
+    jobs: [],
+    completed: [],
+    events: state.events.slice(-19),
+  };
+  return validateWorkspace(
+    appendEvent(base, 'workspace_started', state.energy.now, 'Started a fresh workspace.'),
+  );
 }
 
 export function createId(prefix = 'id'): string {

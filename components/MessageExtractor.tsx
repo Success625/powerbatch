@@ -28,19 +28,28 @@ const EXAMPLE_MESSAGES = [
 
 interface MessageExtractorProps {
   state: WorkspaceState;
+  gateEnabled?: boolean;
   onExtracted: (orders: OrderDraft[], rawMessage: string) => void;
   onManual: (message: string) => void;
   autoFocus?: boolean;
   compact?: boolean;
 }
 
-export function MessageExtractor({ state, onExtracted, onManual, autoFocus, compact }: MessageExtractorProps) {
+export function MessageExtractor({
+  state,
+  gateEnabled = false,
+  onExtracted,
+  onManual,
+  autoFocus,
+  compact,
+}: MessageExtractorProps) {
   const uid = useId();
   const messageId = `${uid}-message`;
   const codeId = `${uid}-code`;
   const [message, setMessage] = useState('');
   const [accessCode, setAccessCode] = useState('');
-  const [showCode, setShowCode] = useState(false);
+  const [showCode, setShowCode] = useState(gateEnabled);
+  const codeVisible = gateEnabled || showCode;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -131,6 +140,28 @@ export function MessageExtractor({ state, onExtracted, onManual, autoFocus, comp
         ))}
       </div>
 
+      {codeVisible ? (
+        <div className="grid max-w-[340px] gap-1.5 rounded-lg border border-line bg-white/70 p-3">
+          <label htmlFor={codeId} className="text-[12px] font-semibold text-ink">
+            Demo access code{gateEnabled ? ' (required on this hosted demo)' : ' (only needed on the hosted demo)'}
+          </label>
+          <input
+            id={codeId}
+            className="field-input"
+            value={accessCode}
+            onChange={(event) => handleCodeChange(event.target.value)}
+            placeholder="Enter the code shared with judges"
+            autoComplete="off"
+            disabled={loading}
+          />
+          <p className="m-0 text-[11px] leading-relaxed text-muted">
+            {gateEnabled
+              ? 'Enter the code shared with judges to use AI extraction. Manual entry, order checks and planning work without it.'
+              : 'Leave blank locally unless AI_DEMO_ACCESS_CODE is set.'}
+          </p>
+        </div>
+      ) : null}
+
       <div className="flex flex-wrap items-center gap-2.5">
         <button type="button" className="btn btn-primary" onClick={handleExtract} disabled={loading || !message.trim()}>
           {loading ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
@@ -145,40 +176,25 @@ export function MessageExtractor({ state, onExtracted, onManual, autoFocus, comp
         <p className="m-0 max-w-[430px] text-[12px] leading-relaxed text-muted">
           AI prepares a draft only. You check every detail before it is added.
         </p>
-        <button
-          type="button"
-          className="text-[12px] font-semibold text-evergreen underline underline-offset-2 hover:no-underline"
-          onClick={() => setShowCode((current) => !current)}
-          aria-expanded={showCode}
-          aria-controls={codeId}
-        >
-          {showCode ? 'Hide demo access code' : 'Demo access code'}
-        </button>
+        {!gateEnabled ? (
+          <button
+            type="button"
+            className="text-[12px] font-semibold text-evergreen underline underline-offset-2 hover:no-underline"
+            onClick={() => setShowCode((current) => !current)}
+            aria-expanded={showCode}
+            aria-controls={codeId}
+          >
+            {showCode ? 'Hide demo access code' : 'Demo access code'}
+          </button>
+        ) : null}
       </div>
-
-      {showCode ? (
-        <div className="grid max-w-[280px] gap-1.5">
-          <label htmlFor={codeId} className="text-[12px] text-muted">
-            Demo access code (only needed on the hosted demo)
-          </label>
-          <input
-            id={codeId}
-            className="field-input"
-            value={accessCode}
-            onChange={(event) => handleCodeChange(event.target.value)}
-            placeholder="Enter code shared with you"
-            autoComplete="off"
-            disabled={loading}
-          />
-        </div>
-      ) : null}
 
       {error ? (
         <div className="flex items-start gap-2 rounded-lg bg-brick-soft px-3 py-2.5 text-[13px] leading-relaxed text-brick" role="alert">
           <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <div>
             <p className="m-0">{error}</p>
-            {error.toLowerCase().includes('access code') ? (
+            {error.toLowerCase().includes('access code') && !codeVisible ? (
               <button
                 type="button"
                 className="mt-1.5 font-semibold underline underline-offset-2 hover:no-underline"
