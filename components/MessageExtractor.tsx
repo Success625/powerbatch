@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from 'react';
 import { AlertCircle, Loader2, Sparkles } from 'lucide-react';
-import { requestOrderExtraction } from '@/lib/ai-client';
+import { OFFLINE_EXTRACTION_MESSAGE, checkOnline, requestOrderExtraction } from '@/lib/ai-client';
 import type { OrderDraft, WorkspaceState } from '@/lib/types';
 
 const ACCESS_CODE_KEY = 'powerbatch-demo-code';
@@ -56,6 +56,7 @@ export function MessageExtractor({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
 
   useEffect(() => {
     try {
@@ -65,6 +66,40 @@ export function MessageExtractor({
       // Storage may be unavailable; a code can still be typed for this session.
     }
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const updateOnline = async () => {
+      const onlineNow = await checkOnline();
+      if (active) setOffline(!onlineNow);
+    };
+    const handleOnline = () => {
+      void updateOnline();
+    };
+    const handleOffline = () => setOffline(true);
+    void updateOnline();
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('focus', handleOnline);
+    return () => {
+      active = false;
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('focus', handleOnline);
+    };
+  }, []);
+
+  // If connectivity was lost across an offline reload, `online` can be delayed
+  // or missed; gently recheck while offline so the notice clears once back online.
+  useEffect(() => {
+    if (!offline) return;
+    const timer = window.setInterval(() => {
+      void checkOnline().then((onlineNow) => {
+        if (onlineNow) setOffline(false);
+      });
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [offline]);
 
   const handleCodeChange = (value: string) => {
     setAccessCode(value);
@@ -82,12 +117,18 @@ export function MessageExtractor({
       setError('Paste the customer’s message first.');
       return;
     }
+    if (offline || navigator.onLine === false) {
+      setOffline(true);
+      setError(OFFLINE_EXTRACTION_MESSAGE);
+      return;
+    }
     setLoading(true);
     setError(null);
     setNotice(null);
     const result = await requestOrderExtraction(trimmed, state, accessCode);
     setLoading(false);
     if (!result.ok) {
+      if (result.code === 'offline') setOffline(true);
       setError(result.message);
       return;
     }
@@ -164,12 +205,28 @@ export function MessageExtractor({
         </div>
       ) : null}
 
+      {offline ? (
+        <p className="m-0 rounded-lg bg-amber-soft px-3 py-2.5 text-[13px] leading-relaxed text-amber" role="status">
+          You’re offline. {OFFLINE_EXTRACTION_MESSAGE}
+        </p>
+      ) : null}
+
       <div className="flex flex-wrap items-center gap-2.5">
-        <button type="button" className="btn btn-primary" onClick={handleExtract} disabled={loading || !message.trim()}>
+        <button
+          type="button"
+          className={`btn ${offline ? 'btn-subtle' : 'btn-primary'}`}
+          onClick={handleExtract}
+          disabled={loading || offline || !message.trim()}
+        >
           {loading ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
           {loading ? 'Reading message…' : 'Extract order details'}
         </button>
-        <button type="button" className="btn btn-subtle" onClick={() => onManual(message)} disabled={loading}>
+        <button
+          type="button"
+          className={`btn ${offline ? 'btn-primary' : 'btn-subtle'}`}
+          onClick={() => onManual(message)}
+          disabled={loading}
+        >
           Enter manually
         </button>
       </div>
