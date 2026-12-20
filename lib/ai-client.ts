@@ -1,8 +1,21 @@
-import type { ApiErrorBody, ExtractionResponse, OrderDraft, WorkspaceState } from './types';
+import type {
+  ApiErrorBody,
+  ExtractionResponse,
+  OrderDraft,
+  RateLimitScope,
+  WorkspaceState,
+} from './types';
 
 export type ExtractionClientResult =
   | { ok: true; orders: OrderDraft[] }
-  | { ok: false; message: string; code?: string };
+  | {
+      ok: false;
+      message: string;
+      code?: string;
+      scope?: RateLimitScope;
+      retryAfterSeconds?: number;
+      retryAt?: string;
+    };
 
 export const OFFLINE_EXTRACTION_MESSAGE =
   'AI extraction needs an internet connection. Enter the order manually — saved work and planning still work offline.';
@@ -78,9 +91,19 @@ export async function requestOrderExtraction(
 
   if (!response.ok) {
     const errorBody = body as Partial<ApiErrorBody> | null;
+    const scope =
+      errorBody?.scope === 'visitor' || errorBody?.scope === 'global' ? errorBody.scope : undefined;
+    const retryAfterSeconds =
+      typeof errorBody?.retryAfterSeconds === 'number' && Number.isFinite(errorBody.retryAfterSeconds)
+        ? errorBody.retryAfterSeconds
+        : undefined;
+    const retryAt = typeof errorBody?.retryAt === 'string' ? errorBody.retryAt : undefined;
     return {
       ok: false,
       code: errorBody?.error,
+      scope,
+      retryAfterSeconds,
+      retryAt,
       message:
         errorBody?.message ??
         'The order assistant couldn’t read that message. Enter the order manually instead.',

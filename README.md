@@ -4,7 +4,7 @@
 
 **Live demo:** [https://powerbatch.vercel.app](https://powerbatch.vercel.app) — public, no login or access code.
 
-**Repository:** [Success625/powerbatch](https://github.com/Success625/powerbatch) · **Final submission tag:** `v1.1.0`
+**Repository:** [Success625/powerbatch](https://github.com/Success625/powerbatch) · **Hackathon submission tag:** `v1.1.0` · **Current release:** `v1.1.1` (post-hackathon AI budget protection)
 
 ![PowerBatch workspace showing the sample plan and contingency guidance](docs/screenshots/desktop-workspace.png)
 
@@ -14,7 +14,7 @@
 
 PowerBatch is built for the owner-operator of a one-workstation print/photocopy shop in Nigeria, where grid power is uncertain and generator time is expensive. It combines:
 
-- **AI order understanding.** Paste a customer message; GPT-6 Luna extracts an editable draft with copies, pages per document and deadline. Missing details stay blank, customer text is treated as untrusted data, and no order is added without owner review. AI never estimates duration, sets costs or decides feasibility.
+- **AI order understanding.** Paste a customer message; GPT-6 Luna extracts an editable draft with copies, pages per document and deadline. Missing details stay blank, customer text is treated as untrusted data, and no order is added without owner review. AI never estimates duration, sets costs or decides feasibility. Extraction is budgeted at **3 requests per visitor per rolling hour** and **30 requests per shared day** (enforced atomically across server instances); when the limit is reached or the quota store is unavailable, AI explains when to retry or how to continue manually, while every other feature stays unlimited.
 - **Deterministic energy-aware scheduling.** A pure TypeScript optimiser plans contiguous jobs on one machine in five-minute slots, respecting release times, deadlines, working hours, confirmed/expected grid windows, generator availability and hourly energy rates. Duration is estimated from configured printer speed and setup time, with owner overrides.
 - **Order acceptance and deadline negotiation.** Before adding an order, PowerBatch checks fit without harming existing commitments. If the requested deadline is impossible, it computes the earliest validated alternative on confirmed power or the expected grid, shows cost and generator trade-offs, and offers an editable customer reply. Adopting a suggested deadline updates the draft only, reassesses it, and still requires confirmation.
 - **Power contingency intelligence.** When the recommended plan relies on an expected grid window, PowerBatch compares it with the fallback if that window fails and computes the latest safe time to start the generator while protecting every pending deadline. It gives no reassuring time when the workload is already infeasible or fallback power is unavailable.
@@ -55,7 +55,7 @@ npm run dev
 Open `http://localhost:3000`. Without `OPENAI_API_KEY`, the full deterministic workflow, negotiation, contingency analysis, replies, offline PWA and manual order entry work; AI extraction shows a clear unavailable message with manual fallback.
 
 ```sh
-npm test          # 104 behaviour tests: planner, negotiation, contingency, replies, adoption, estimator, persistence, offline client, AI route/rate-limit
+npm test          # 128 behaviour tests: planner, negotiation, contingency, replies, adoption, estimator, persistence, offline client, AI route/quota
 npm run typecheck
 npm run build
 npm run start     # production server after build
@@ -70,9 +70,14 @@ Copy `.env.example` to `.env.local` for local overrides; never commit `.env.loca
 | `OPENAI_API_KEY` | For AI intake | Server-side OpenAI key. Never use a `NEXT_PUBLIC_` prefix, commit, log or expose it. |
 | `OPENAI_MODEL` | No | Structured extraction model; defaults to `gpt-6-luna` (GPT-6 Luna). |
 | `OPENAI_REASONING_EFFORT` | No | Low-latency reasoning setting; defaults to `low` for GPT-6 Luna. |
-| `AI_RATE_LIMIT_MAX` | No | Best-effort AI requests per client during the window (default `8`). |
-| `AI_RATE_LIMIT_WINDOW_SECONDS` | No | Rate-limit window in seconds (default `600`). |
-| `AI_DAILY_REQUEST_CAP` | No | Best-effort daily AI request cap per server instance (default `120`). |
+| `AI_RATE_LIMIT_MAX` | No | AI extractions allowed per visitor/IP inside the rolling window (default `3`). |
+| `AI_RATE_LIMIT_WINDOW_SECONDS` | No | Visitor rolling window in seconds (default `3600`). |
+| `AI_DAILY_REQUEST_CAP` | No | Shared global AI quota per West Africa Time calendar day (default `30`). |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | For AI in production | Upstash Redis REST credentials for the atomic distributed quota, injected by the Vercel Marketplace Free-plan integration. `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` are also supported. Production AI fails closed without this store. |
+| `AI_QUOTA_HASH_SALT` | Recommended | Server-side secret salt for HMAC-hashing visitor identifiers in quota records. Raw IPs and customer messages are never stored or logged. |
+| `AI_DEMO_ACCESS_CODE` | No (unset) | Optional emergency-only gate. When unset (public demo), no code field is shown and no login/code is required; when set, it is checked before quota consumption. |
+
+AI quotas are enforced in **Upstash for Redis** by a single atomic Lua script per extraction, so concurrent or scaled serverless instances share the same visitor window and daily budget. If Redis is missing, slow or returns an error, AI fails closed with a helpful manual fallback; the rest of PowerBatch is client-side and unaffected. Infrastructure, privacy, failure behaviour and **provider-level OpenAI spending safeguards** (dedicated project key, monthly budget/usage limit and alerts) are documented in [`docs/AI-QUOTA.md`](docs/AI-QUOTA.md).
 
 ## Stack and architecture
 
@@ -85,6 +90,7 @@ Scheduling, costing, acceptance, negotiation, contingency timing and customer re
 | Document | What it covers |
 |---|---|
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Technical architecture, request and offline flows, deterministic rules, AI/PWA safeguards and module map. |
+| [`docs/AI-QUOTA.md`](docs/AI-QUOTA.md) | Distributed AI quota design, Upstash free-tier setup, trusted visitor identity, failure handling and provider-level spending safeguards. |
 | [`docs/PWA.md`](docs/PWA.md) | Offline caching rules, AI limitation, update behaviour and verified offline results. |
 | [`docs/DEMO-SCRIPT.md`](docs/DEMO-SCRIPT.md) | Verified production walkthroughs, negotiation and contingency scenarios, extra AI examples and screenshot index. |
 | [`docs/TEST-AND-DEMO.md`](docs/TEST-AND-DEMO.md) | Canonical scenario, v1.1 verification matrix and clearly labelled historical v1.0 records. |
@@ -102,6 +108,6 @@ Current v1.1 screenshots: [workspace](docs/screenshots/desktop-workspace.png), [
 - **Estimates, not forecasts or measurements:** energy costs exclude start-up, maintenance, materials and labour. The outage comparison assumes the expected window fails entirely; the safe generator time assumes generator power is available from that slot at the configured rate with no fuel-logistics, switching or staffing delay. No probabilities are invented.
 - **Negotiation performance:** typical single-order checks are fast; a worst-case eight-job batch took roughly 0.9 seconds in engine benchmarks.
 - **AI boundaries:** extraction needs connectivity and a configured server key; live model output can vary, so drafts are schema-validated and owner-reviewed. Customer replies are deterministic templates, are never sent automatically, and there is no WhatsApp integration.
-- **Hosted protections:** the public demo is intentionally ungated for judges. Server-side validation, time/token ceilings, `store:false`, strict schemas and best-effort per-instance rate limits apply; the in-memory limiter is not a global quota.
+- **Hosted AI budget:** the public demo is ungated — no login or access code. AI extraction is limited to 3 requests per visitor/IP per rolling hour and 30 requests per shared West Africa Time day, atomically in Upstash Redis (Vercel Marketplace Free plan). Quota-store outages fail closed for AI only with manual-entry guidance. Provider-side spending limits are an owner-configured backstop documented in [`docs/AI-QUOTA.md`](docs/AI-QUOTA.md), not something repository code can verify. The optional emergency access-code path remains disabled unless configured.
 - **Offline/PWA:** requires one complete online visit and a secure context (HTTPS or localhost). AI extraction and queued AI requests do not work offline; browser verification is Chromium-only and a two-deploy worker update was not rehearsed.
 - **Scope delivered:** negotiation, contingency intelligence and PWA/offline use are implemented and verified in v1.1. Export/sharing and automatic messaging were not built; the narrated demo video and presentation PDF are submission materials maintained outside this repository.

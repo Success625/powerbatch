@@ -369,12 +369,21 @@ export type ApiErrorCode =
   | 'access_denied'
   | 'invalid_request'
   | 'rate_limited'
+  | 'quota_unavailable'
   | 'extraction_failed'
   | 'ai_unavailable';
+
+export type RateLimitScope = 'visitor' | 'global';
 
 export interface ApiErrorBody {
   error: ApiErrorCode;
   message: string;
+  /** Present on `rate_limited`: which AI quota was exhausted. */
+  scope?: RateLimitScope;
+  /** Present on `rate_limited`: whole seconds until retry is possible. */
+  retryAfterSeconds?: number;
+  /** Present on `rate_limited`: ISO instant when retry becomes possible. */
+  retryAt?: string;
 }
 
 /* ---------- Workspace persistence contracts ---------- */
