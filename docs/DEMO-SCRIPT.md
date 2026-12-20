@@ -1,6 +1,8 @@
-# Demo script — verified sequence (v1.1.0)
+# Demo script — verified sequence (v1.1.0 flows, v1.1.1 quota note)
 
-Values below were observed in production builds, hosted runs at https://powerbatch.vercel.app and deterministic engine tests as labelled. The Tight-deadline AI, negotiation, contingency and offline flows were verified in v1.1; the canonical and Complete-order flows were verified in v1.0 and retained/rechecked where noted. Use **Reset sample** before starting or between variants.
+Values below were observed in production builds, hosted runs at https://powerbatch.vercel.app and deterministic engine tests as labelled. The Tight-deadline AI, negotiation, contingency and offline flows were verified in v1.1.0; the canonical and Complete-order flows were verified in v1.0 and retained/rechecked where noted. Use **Reset sample** before starting or between variants.
+
+**AI quota (post-hackathon v1.1.1):** AI extraction allows **3 requests per visitor per rolling hour** and **30 requests per shared day**; when exhausted, the Incoming work panel shows the retry time and an **Enter this order manually instead** link. Manual entry, scheduling, negotiation, contingency and offline use are unlimited. The hosted 3-request limit was verified in production on 20 Dec 2026; if the AI button returns a limit message during a demo, continue with the manual flow below.
 
 **Sample planning date:** the sample initialises with the current operational date in West Africa Time; **Reset sample** refreshes it to today. A saved workspace from an earlier date shows a notice offering Reset sample or Power & costs instead of silently reusing old dates.
 

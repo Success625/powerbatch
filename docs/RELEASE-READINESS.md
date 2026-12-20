@@ -1,6 +1,8 @@
 # Release readiness report — PowerBatch
 
-**Final submission release:** `v1.1.0` (tag on the final verified commit; runtime code finalized in `f51e421`, documentation/screenshots through `42c7ae6` plus the final documentation-readiness commit)
+**Current maintenance release:** `v1.1.1` (20 Dec 2026, post-hackathon AI budget protection; runtime code merged at `f278fd2`, final documentation/evidence commit tagged `v1.1.1`)
+
+**Preserved hackathon submission:** `v1.1.0` at `42d792c` — original submission history untouched
 
 **Repository:** public [Success625/powerbatch](https://github.com/Success625/powerbatch), branch `main`
 
@@ -8,15 +10,29 @@
 
 **Browser verification:** Chromium via Playwright; earlier v1.0 runs used HeadlessChrome 158
 
-## Current release status — v1.1 (18 Dec 2026)
+## Current release status — v1.1.1 (20 Dec 2026)
+
+- **Purpose:** protect post-hackathon AI spend without user friction or scope expansion. No new npm dependency; UI, scheduling, negotiation, contingency, replies, persistence and offline PWA unchanged.
+- **Atomic distributed quota:** Upstash for Redis via Vercel Marketplace **Free** plan (`powerbatch-ai-quota`, connected Production + Preview, no credit card/billable plan). One Lua `EVAL` per extraction enforces **3 requests per trusted visitor/IP per rolling hour** and **30 requests globally per West Africa Time day**; only allowed requests consume either budget.
+- **Trusted identity/privacy:** Vercel platform headers (`x-vercel-forwarded-for` preferred) on Vercel; off-Vercel headers ignored unless `AI_TRUST_PROXY_HEADERS=1` for a trusted proxy. Only salted HMAC-SHA256 visitor hashes, request IDs, timestamps and counters are stored; no raw IPs, customer messages, headers or keys are stored or logged.
+- **Failure handling/feedback:** quota-store absence/timeout/error fails closed for AI only (`503 quota_unavailable`, manual fallback; provider never called). `429 rate_limited` returns `Retry-After`, `scope`, `retryAfterSeconds`, `retryAt` and natural copy stating the limit, WAT retry time and manual-entry path. Public demo remains ungated; optional emergency access-code support remains disabled unless configured and never bypasses quota.
+- **Automated checks:** `npm test` **128/128 pass**, `npm run typecheck` exit 0, `npm run build` exit 0.
+- **Real persistent Redis verification:** 20 concurrent same-visitor requests → exactly 3 allowed/17 visitor-blocked (`ZCARD` 3); 40 concurrent distinct visitors → exactly 30 allowed/10 global-blocked (counter 30); WAT midnight rollover reset; globally blocked request consumed zero visitor hits; real rolling-window expiry verified. Isolated prefix keys removed afterward.
+- **Local production route/UI:** invalid-provider-key route test verified 3 allowed then 4th 429 with retry detail, second visitor independent, unreachable store → 503 and no provider call, logs free of message/IP/key. Local production UI with real Redis + genuine GPT-6 Luna: 3rd request extracted 100×12/125 min/10:45 → 11:35 alternative; 4th showed quota alert + manual link; manual draft preserved message, assessed and added (4 jobs).
+- **Hosted production (deployment of `f278fd2`):** three live GPT-6 Luna extractions succeeded (2.70 s, 2.08 s, 1.98 s; first Project Document 100×12, 125 min, due 10:45, 11:35 alternative). Fourth returned **429 `rate_limited`**, scope `visitor`, `retryAfterSeconds: 3593`, `retryAt: 2026-12-20T11:37:47.312Z`, `Retry-After` header and natural manual/retry guidance; manual fallback added an order; zero unexpected console/page errors. Production Redis had only global `2026-12-20` = 3 and one opaque hashed visitor ZSET `ZCARD` 3. Hosted testing consumed 3 of 30 daily extractions (27 remain until WAT midnight).
+- **Offline regression:** hosted manifest/SW 200; offline reload `fromServiceWorker: true`; offline AI notice + Extract disabled; manual order entry assessed offline with zero `/api/*` calls.
+- **Provider-level safeguards:** dedicated OpenAI project key, monthly budget/usage limit, alerts and rotation steps are documented in [`docs/AI-QUOTA.md`](AI-QUOTA.md); dashboard configuration is an owner action and is not machine-verified.
+- **Current limits:** Upstash Free plan limits (250 MB, 500K commands/month, one database); shared NAT IPs share visitor allowance; global 30/day exhaustion not driven in hosted production to avoid spending 30 provider calls (verified against real persistent Redis + handler tests); store outage returns manual fallback for AI only. Earlier v1.1.0 limits below remain.
+
+## Historical record — v1.1.0 hackathon submission readiness (18 Dec 2026)
 
 - **Delivered and feature-frozen:** intelligent order negotiation with validated alternative deadlines and editable customer replies; proactive power-contingency comparison with latest safe generator start; installable offline PWA with manual fallback for AI.
-- **Automated checks:** `npm test` **104/104 pass**, `npm run typecheck` exit 0, `npm run build` exit 0. Production routes: `/`, `/api/extract-orders`, `/icon.svg`, `/manifest.webmanifest`.
-- **Hosted production verification:** P0 workflow **11/11 PASS** and offline workflow **15/15 PASS** in Chromium with zero page/console errors. Genuine GPT-6 Luna extraction through the hosted UI returned Project Document (100 copies × 12 pages, 125 min, due 10:45) in **5.89 s** and produced the validated 11:35 am alternative. Offline reload/new tab were served by the service worker (`fromServiceWorker: true`), cache audit found 15 shell entries and zero `/api/`, RSC or customer-message entries, and installability errors were empty.
-- **Public demo is ungated:** no login or access code is configured, shown or required. The optional future gate path remains disabled in code and is not part of the judge flow.
-- **Repository and documentation:** repository is public; judge README, architecture, PWA notes, demo script, verification record and session state are current; superseded bootstrap plans are indexed under [`docs/archive/`](archive/README.md) without rewriting history; `docs/AGENT-LOG.md` preserves genuine AI-assisted development and human-decision evidence.
-- **Final tag:** `v1.1.0`; prior stable checkpoint tag `v1.1-stable` at `f4c307b` is preserved.
-- **Known current limits:** single day/one machine/≤8 jobs/5-minute slots; worst-case 8-job negotiation batch ~0.9 s; generator timing excludes start-up/logistics and is not a forecast; offline requires one online visit, AI does not work or queue offline; Chromium-only browser verification; in-memory AI rate limiter is best-effort per instance. Full detail is in the root README and [`docs/SESSION-STATE.md`](SESSION-STATE.md).
+- **Automated checks at v1.1.0:** `npm test` **104/104 pass**, `npm run typecheck` exit 0, `npm run build` exit 0. Production routes: `/`, `/api/extract-orders`, `/icon.svg`, `/manifest.webmanifest`.
+- **Hosted production verification at v1.1.0:** P0 workflow **11/11 PASS** and offline workflow **15/15 PASS** in Chromium with zero page/console errors. Genuine GPT-6 Luna extraction through the hosted UI returned Project Document (100 copies × 12 pages, 125 min, due 10:45) in **5.89 s** and produced the validated 11:35 am alternative. Offline reload/new tab were served by the service worker (`fromServiceWorker: true`), cache audit found 15 shell entries and zero `/api/`, RSC or customer-message entries, and installability errors were empty.
+- **Public demo at v1.1.0:** ungated; no login or access code configured/shown/required. Optional emergency gate path disabled in code and not part of the judge flow.
+- **Repository/docs at v1.1.0:** public repository; judge README, architecture, PWA notes, demo script, verification record and session state updated; superseded bootstrap plans indexed under [`docs/archive/`](archive/README.md); `docs/AGENT-LOG.md` preserves genuine AI-assisted/human evidence.
+- **Submission tag:** `v1.1.0` at `42d792c`; earlier stable checkpoint `v1.1-stable` at `f4c307b` preserved.
+- **Limits at v1.1.0 (superseded where noted by v1.1.1):** single day/one machine/≤8 jobs/five-minute slots; worst-case 8-job negotiation batch ~0.9 s; generator timing excludes start-up/logistics and is not a forecast; offline requires one online visit, AI does not work/queue offline; Chromium-only verification; v1.1.0's in-memory best-effort AI limiter is superseded by the distributed quota above.
 
 ## Historical record — v1.0 release readiness (18 Dec 2026, code `07ac738` / `996dd7b`)
 

@@ -1,6 +1,25 @@
 # Verification & demo record — PowerBatch
 
-All orders, rates and results below are synthetic. The **v1.1 verification record** is current for the submitted application; the earlier v1.0 planning checklist and v1.0 live results are retained with date/commit labels for chronology and are not current instructions.
+All orders, rates and results below are synthetic. The **v1.1.1 verification record** is current for the post-hackathon maintenance release (20 Dec 2026); the **v1.1.0 hackathon submission record**, earlier v1.0 checklist and v1.0 live results are retained with date/commit labels for chronology.
+
+## Current verification record — v1.1.1 post-hackathon AI budget protection (20 Dec 2026)
+
+Release runtime merged at `f278fd2`; final documentation/evidence commit tagged `v1.1.1`; original submission `v1.1.0` at `42d792c` preserved. Verification in Chromium via Playwright plus direct Redis checks.
+
+| Requirement | Observed result | Status | Evidence |
+|---|---|---|---|
+| Atomic distributed limiter — 3 per visitor per rolling hour | Real persistent Upstash Free Redis, isolated prefix: 20 concurrent requests for one visitor → **exactly 3 allowed, 17 visitor-blocked**; `ZCARD` 3; bounded TTL; real 2-second window test blocked 4th then allowed after expiry | PASS | `tests/quota-store.test.ts`, real Redis script, `docs/AI-QUOTA.md` |
+| Configurable global quota — 30/day, concurrent across instances | Real persistent Redis: 40 concurrent distinct visitors → **exactly 30 allowed, 10 global-blocked**; daily counter 30 with expiry at next WAT midnight; blocked global request did not consume visitor bucket (`ZCARD` 0); WAT midnight rollover allowed new day; defaults clamp/override in config tests | PASS | `tests/quota-store.test.ts`, `tests/quota-integration.test.ts`, `tests/extraction.test.ts`, real Redis verification |
+| One atomic step, no over-admission | Upstash store sends one `EVAL` Lua script per consume (prune visitor ZSET, visitor check, global check, hit add, expiry, global increment); 20/40-way concurrent live tests matched exact limits | PASS | `lib/ai/quota-store.ts`, `tests/quota-store.test.ts`, real Redis evidence |
+| Trusted visitor identity / spoof resistance | Vercel uses platform headers (`x-vercel-forwarded-for` preferred, then overwritten `x-forwarded-for`/`x-real-ip`); spoofed `forwarded`, `cf-connecting-ip`, `x-client-ip` ignored; off-Vercel headers ignored unless explicit trusted-proxy opt-in; invalid/missing share one bucket | PASS | `tests/quota-integration.test.ts` |
+| No customer messages or raw IPs in quota records/logs | Store input only opaque HMAC visitor hash + request ID + timestamps/config; configurable secret salt; production Redis inspection showed `pb:ai:v1:global:2026-12-20`=3 and one hashed visitor ZSET `ZCARD` 3 only; local route log scan found no message/IP/key | PASS | `tests/quota-integration.test.ts`, Redis inspection, local route |
+| Public demo remains ungated; emergency gate retained | Hosted page has no code field/login. Optional `AI_DEMO_ACCESS_CODE` gate tests retain 401 behavior; when configured it runs before quota and never bypasses it | PASS | Hosted browser, `tests/extraction.test.ts`, `tests/quota-integration.test.ts` |
+| Helpful exhausted-quota feedback + manual continuation | Hosted 4th request → **429 `rate_limited`**, scope visitor, `retryAfterSeconds` 3593, `retryAt` ISO, `Retry-After` header; message gives hour limit, WAT retry time (12:38 pm WAT) and manual guidance. UI alert showed message + “Enter this order manually instead”; manual draft preserved message, assessed and added an order (4 jobs) | PASS | Hosted Playwright run, `tests/quota-integration.test.ts`, `tests/offline-ai-client.test.ts` |
+| Quota-store failure safe; rest app usable | Route with unreachable Redis → **503 `quota_unavailable`** with manual guidance, provider never called; handler tests cover missing Redis production, thrown/timeout errors and zero extraction calls. Manual UI, scheduling, negotiation, contingency and offline PWA remain client-side | PASS | Local production route, `tests/quota-integration.test.ts`, hosted offline regression |
+| Genuine AI extraction still works with quota | Hosted live GPT-6 Luna: first request Tight deadline → Project Document 100 copies × 12 pages, 125 min, due 10:45, 11:35 alternative (+₦3,750) in **2.70 s**; requests 2/3 allowed in 2.08 s / 1.98 s. Local production live extraction also passed (3.44–5.99 s across runs) | PASS | Hosted + local Playwright, real OpenAI API |
+| Manual/scheduling/negotiation/contingency/offline unlimited | After hosted 429, manual order was assessed and added; offline hosted regression loaded from service worker (`fromServiceWorker: true`), showed offline AI notice, opened manual order entry and assessed with zero `/api/*` calls; manifest/SW HTTP 200 | PASS | Hosted Playwright quota + offline checks |
+| Automated checks | `npm test` **128/128 pass**, `npm run typecheck` clean, `npm run build` succeeds | PASS | Final commands recorded in `docs/AGENT-LOG.md` Entry 09 |
+| Hosted limits | Verification consumed 3 of 30 extractions for 20 Dec 2026 WAT (27 remain until midnight); test used isolated `pb:ai:verify:*` prefixes removed after. Global daily exhaustion was not driven through hosted UI to avoid 30 provider calls; verified via real Redis concurrency + handler integration tests | LIMIT | `docs/AI-QUOTA.md`, `docs/SESSION-STATE.md` |
 
 ## Canonical synthetic scenario: Tanke Print Studio (fictional)
 
@@ -31,9 +50,9 @@ Confirmed-only fallback: without the expected window, the confirmed-source plan 
 
 Confirm job A completed at 09:30. Report **Still no power** at the expected window: current time advances to 11:00 and the assumed window is removed. Job A stays recorded. Execute B and C on generator 11:00–12:00, taking ₦1,800 additional estimated cost. Total including A = ₦2,700. 3/3 feasible on time. Estimated savings vs the comparator with the same history = zero. This demonstrates honest replanning when the grid assumption fails.
 
-## Current verification record — v1.1 (18 Dec 2026)
+## Historical verification record — v1.1.0 hackathon submission (18 Dec 2026)
 
-Final release tag `v1.1.0`; runtime code finalized in `f51e421`; docs/screenshots through `42c7ae6` plus the final documentation-readiness commit. Production build (`npm run build && npm run start`) and hosted https://powerbatch.vercel.app verified in Chromium via Playwright.
+Hackathon submission tag `v1.1.0` at `42d792c`; runtime code finalized in `f51e421`; docs/screenshots through `42c7ae6` plus the final documentation-readiness commit. This record is preserved for the original submission; the v1.1.1 distributed quota supersedes only its in-memory AI limiter.
 
 | Requirement / test | Observed result | Status | Evidence |
 |---|---|---|---|
