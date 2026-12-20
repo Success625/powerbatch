@@ -17,13 +17,7 @@ import {
   rawExtractedOrderSchema,
   type RawExtractedOrder,
 } from '../lib/ai/extraction';
-import {
-  checkRateLimit,
-  clientKeyFromRequest,
-  getRateLimitConfig,
-  resetRateLimitsForTests,
-  type RateLimitResult,
-} from '../lib/ai/rate-limit';
+import { getRateLimitConfig, type RateLimitResult } from '../lib/ai/rate-limit';
 import { createExtractHandler, POST } from '../app/api/extract-orders/route';
 import type {
   ApiErrorBody,
@@ -117,26 +111,6 @@ async function withEnv<T>(
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
-  }
-}
-
-type RateEnvKey = 'AI_RATE_LIMIT_MAX' | 'AI_RATE_LIMIT_WINDOW_SECONDS' | 'AI_DAILY_REQUEST_CAP';
-
-async function withRateConfig<T>(
-  config: Partial<Record<RateEnvKey, string | undefined>>,
-  fn: () => T | Promise<T>,
-): Promise<T> {
-  const overrides: Record<string, string | undefined> = {
-    AI_RATE_LIMIT_MAX: undefined,
-    AI_RATE_LIMIT_WINDOW_SECONDS: undefined,
-    AI_DAILY_REQUEST_CAP: undefined,
-    ...config,
-  };
-  resetRateLimitsForTests();
-  try {
-    return await withEnv(overrides, fn);
-  } finally {
-    resetRateLimitsForTests();
   }
 }
 
@@ -550,14 +524,14 @@ test('getReasoningEffort uses low for GPT-6 Luna, honors overrides and stays uns
 /* ---------- Rate limiter tests ---------- */
 
 test('getRateLimitConfig reads env overrides, falls back on garbage and clamps bounds', () => {
-  assert.deepEqual(getRateLimitConfig({}), { maxRequests: 8, windowSeconds: 600, dailyCap: 120 });
+  assert.deepEqual(getRateLimitConfig({}), { maxRequests: 3, windowSeconds: 3600, dailyCap: 30 });
   assert.deepEqual(
     getRateLimitConfig({
-      AI_RATE_LIMIT_MAX: '3',
-      AI_RATE_LIMIT_WINDOW_SECONDS: '30',
-      AI_DAILY_REQUEST_CAP: '5',
+      AI_RATE_LIMIT_MAX: '5',
+      AI_RATE_LIMIT_WINDOW_SECONDS: '900',
+      AI_DAILY_REQUEST_CAP: '40',
     }),
-    { maxRequests: 3, windowSeconds: 30, dailyCap: 5 },
+    { maxRequests: 5, windowSeconds: 900, dailyCap: 40 },
   );
   assert.deepEqual(
     getRateLimitConfig({
@@ -573,7 +547,7 @@ test('getRateLimitConfig reads env overrides, falls back on garbage and clamps b
       AI_RATE_LIMIT_WINDOW_SECONDS: '999999999',
       AI_DAILY_REQUEST_CAP: '999999999',
     }),
-    { maxRequests: 8, windowSeconds: 86_400, dailyCap: 10_000 },
+    { maxRequests: 3, windowSeconds: 86_400, dailyCap: 10_000 },
   );
   assert.deepEqual(
     getRateLimitConfig({
@@ -582,121 +556,6 @@ test('getRateLimitConfig reads env overrides, falls back on garbage and clamps b
       AI_DAILY_REQUEST_CAP: '7',
     }),
     { maxRequests: 4, windowSeconds: 15, dailyCap: 7 },
-  );
-});
-
-test('checkRateLimit enforces the sliding window, retryAfterSeconds and per-key isolation', async () => {
-  await withRateConfig(
-    { AI_RATE_LIMIT_MAX: '2', AI_RATE_LIMIT_WINDOW_SECONDS: '60', AI_DAILY_REQUEST_CAP: '100' },
-    () => {
-      const start = Date.UTC(2026, 11, 18, 9, 0, 0);
-
-      assert.deepEqual(checkRateLimit('client-a', start), { allowed: true, retryAfterSeconds: 0 });
-      assert.deepEqual(checkRateLimit('client-a', start + 1_000), { allowed: true, retryAfterSeconds: 0 });
-      assert.deepEqual(checkRateLimit('client-a', start + 2_000), {
-        allowed: false,
-        retryAfterSeconds: 58,
-        reason: 'rate',
-      });
-      assert.deepEqual(checkRateLimit('client-a', start + 30_000), {
-        allowed: false,
-        retryAfterSeconds: 30,
-        reason: 'rate',
-      });
-
-      // Another client key has its own window.
-      assert.deepEqual(checkRateLimit('client-b', start + 30_000), {
-        allowed: true,
-        retryAfterSeconds: 0,
-      });
-
-      // Oldest hit expires exactly at start + 60s; one hit remains in the window.
-      assert.deepEqual(checkRateLimit('client-a', start + 60_000), {
-        allowed: true,
-        retryAfterSeconds: 0,
-      });
-      assert.deepEqual(checkRateLimit('client-a', start + 60_000), {
-        allowed: false,
-        retryAfterSeconds: 1,
-        reason: 'rate',
-      });
-
-      // "rate" reads the env override at call time.
-      assert.deepEqual(getRateLimitConfig(), { maxRequests: 2, windowSeconds: 60, dailyCap: 100 });
-    },
-  );
-});
-
-test('checkRateLimit enforces the global daily cap across keys and resets at UTC midnight', async () => {
-  await withRateConfig(
-    { AI_RATE_LIMIT_MAX: '10', AI_RATE_LIMIT_WINDOW_SECONDS: '600', AI_DAILY_REQUEST_CAP: '2' },
-    () => {
-      const noon = Date.UTC(2026, 11, 18, 12, 0, 0);
-      assert.deepEqual(checkRateLimit('a', noon), { allowed: true, retryAfterSeconds: 0 });
-      assert.deepEqual(checkRateLimit('b', noon + 1_000), { allowed: true, retryAfterSeconds: 0 });
-
-      // Third allowed request from a new key is blocked by the daily cap, not the per-key window.
-      assert.deepEqual(checkRateLimit('c', noon + 2_000), {
-        allowed: false,
-        retryAfterSeconds: 43_198,
-        reason: 'daily',
-      });
-      assert.deepEqual(checkRateLimit('a', noon + 3_000), {
-        allowed: false,
-        retryAfterSeconds: 43_197,
-        reason: 'daily',
-      });
-
-      const nextMidnight = Date.UTC(2026, 11, 19, 0, 0, 0);
-      assert.deepEqual(checkRateLimit('c', nextMidnight), { allowed: true, retryAfterSeconds: 0 });
-    },
-  );
-});
-
-test('resetRateLimitsForTests clears both sliding-window and daily counters', async () => {
-  await withRateConfig(
-    { AI_RATE_LIMIT_MAX: '1', AI_RATE_LIMIT_WINDOW_SECONDS: '60', AI_DAILY_REQUEST_CAP: '10' },
-    () => {
-      const start = Date.UTC(2026, 11, 18, 10, 0, 0);
-      assert.equal(checkRateLimit('x', start).allowed, true);
-      assert.equal(checkRateLimit('x', start + 1).reason, 'rate');
-
-      resetRateLimitsForTests();
-      assert.equal(checkRateLimit('x', start + 2).allowed, true);
-    },
-  );
-
-  await withRateConfig(
-    { AI_RATE_LIMIT_MAX: '10', AI_RATE_LIMIT_WINDOW_SECONDS: '600', AI_DAILY_REQUEST_CAP: '2' },
-    () => {
-      const start = Date.UTC(2026, 11, 18, 10, 0, 0);
-      assert.equal(checkRateLimit('x', start).allowed, true);
-      assert.equal(checkRateLimit('y', start + 1).allowed, true);
-      assert.equal(checkRateLimit('z', start + 2).reason, 'daily');
-
-      resetRateLimitsForTests();
-      assert.equal(checkRateLimit('z', start + 3).allowed, true);
-    },
-  );
-});
-
-test('clientKeyFromRequest uses the first forwarded IP, real IP or anonymous', () => {
-  const make = (headers: Record<string, string>) =>
-    new Request('http://localhost/api/extract-orders', { method: 'POST', headers });
-
-  assert.equal(
-    clientKeyFromRequest(make({ 'x-forwarded-for': ' 203.0.113.7 , 10.0.0.1' })),
-    '203.0.113.7',
-  );
-  assert.equal(clientKeyFromRequest(make({ 'x-real-ip': '198.51.100.4' })), '198.51.100.4');
-  assert.equal(
-    clientKeyFromRequest(make({ 'x-forwarded-for': '   ', 'x-real-ip': '198.51.100.9' })),
-    '198.51.100.9',
-  );
-  assert.equal(clientKeyFromRequest(make({})), 'anonymous');
-  assert.equal(
-    clientKeyFromRequest(make({ 'x-forwarded-for': '203.0.113.8', 'x-real-ip': '198.51.100.4' })),
-    '203.0.113.8',
   );
 });
 
@@ -903,45 +762,60 @@ test('handler rejects bodies over 16KB with 413 and JSON ApiErrorBody', async ()
   assert.equal(limitCalls, 0);
 });
 
-test('handler enforces rate limit before extraction and returns 429 with Retry-After', async () => {
+test('handler enforces quota before extraction and returns 429 with retry details', async () => {
   const seenKeys: string[] = [];
+  const now = Date.UTC(2026, 11, 18, 9, 0, 0); // 10:00 am WAT
   let extractCalls = 0;
   const handler = createExtractHandler({
+    env: { VERCEL: '1' },
+    now: () => now,
     extract: async () => {
       extractCalls += 1;
       return { orders: [] };
     },
-    checkLimit: (key) => {
+    checkLimit: async (key) => {
       seenKeys.push(key);
-      return { allowed: false, retryAfterSeconds: 74.2, reason: 'rate' };
+      return { allowed: false, scope: 'visitor', retryAfterSeconds: 74.2, retryAt: new Date(now + 75_000).toISOString() };
     },
   });
 
   const response = await handler(
-    jsonRequest(validBody(), { 'x-forwarded-for': '203.0.113.10, 10.0.0.2' }),
+    jsonRequest(validBody(), { 'x-vercel-forwarded-for': '203.0.113.10' }),
   );
   assert.equal(response.status, 429);
   assert.equal(response.headers.get('retry-after'), '75');
   assert.equal(response.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(await response.json(), {
-    error: 'rate_limited',
-    message: 'Too many requests. Wait a few minutes and try again, or enter the order manually.',
-  });
+  const visitorBody = (await response.json()) as ApiErrorBody;
+  assert.equal(visitorBody.error, 'rate_limited');
+  assert.equal(visitorBody.scope, 'visitor');
+  assert.equal(visitorBody.retryAfterSeconds, 75);
+  assert.equal(visitorBody.retryAt, new Date(now + 75_000).toISOString());
+  assert.match(visitorBody.message, /3 AI extractions/i);
+  assert.match(visitorBody.message, /10:02 am WAT/);
+  assert.match(visitorBody.message, /manually/i);
   assert.equal(extractCalls, 0);
   assert.deepEqual(seenKeys, ['203.0.113.10']);
 
   const dailyHandler = createExtractHandler({
+    now: () => now,
     extract: async () => {
       extractCalls += 1;
       return { orders: [] };
     },
-    checkLimit: () => ({ allowed: false, retryAfterSeconds: 43_200, reason: 'daily' }),
+    checkLimit: async () => ({
+      allowed: false,
+      scope: 'global',
+      retryAfterSeconds: 39_600,
+      retryAt: new Date(Date.UTC(2026, 11, 18, 23, 0, 0)).toISOString(),
+    }),
   });
   const dailyResponse = await dailyHandler(jsonRequest(validBody()));
   assert.equal(dailyResponse.status, 429);
-  assert.equal(dailyResponse.headers.get('retry-after'), '43200');
+  assert.equal(dailyResponse.headers.get('retry-after'), '39600');
   const dailyBody = (await dailyResponse.json()) as ApiErrorBody;
   assert.equal(dailyBody.error, 'rate_limited');
+  assert.equal(dailyBody.scope, 'global');
+  assert.match(dailyBody.message, /30 extractions/i);
   assert.equal(extractCalls, 0);
 });
 

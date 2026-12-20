@@ -408,7 +408,7 @@ export function resolveUpstashConfig(
     const url = typeof rawUrl === 'string' ? rawUrl.trim() : '';
     const token = typeof rawToken === 'string' ? rawToken.trim() : '';
     if (!url || !token || !isHttpUrl(url)) return null;
-    return { url, token };
+    return { url: url.replace(/\/+$/, ''), token };
   };
 
   return readPair('UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN')

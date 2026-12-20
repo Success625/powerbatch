@@ -23,7 +23,9 @@ import {
   type ExtractionResponse,
   type OrderDraft,
 } from '../types';
-import { checkRateLimit, clientKeyFromRequest, type RateLimitResult } from './rate-limit';
+import { clientKeyFromRequest } from './client-identity';
+import { consumeAiQuota, getRateLimitConfig, type QuotaDecision } from './rate-limit';
+import { quotaExhaustedMessage } from './quota-message';
 
 /* ---------- Raw model output schema (strict structured output) ---------- */
 
@@ -470,7 +472,8 @@ const HANDLER_MESSAGES = {
   timeInvalid: 'Check the current time and working hours.',
   shopInvalid: 'Check the shop details and working hours, then try again.',
   tooLarge: 'That request is too large. Paste a shorter message or enter the order manually.',
-  rateLimited: 'Too many requests. Wait a few minutes and try again, or enter the order manually.',
+  quotaUnavailable:
+    'AI intake is temporarily unavailable because usage limits can’t be checked right now. Enter the order manually — scheduling, negotiation and offline use still work without AI.',
   extractionFailed: "We couldn't read an order from that message. Check it and try again, or enter the order manually.",
   aiUnavailable: 'The AI service is unavailable right now. Try again in a moment, or enter the order manually.',
 } as const;
@@ -504,11 +507,13 @@ export interface ExtractHandlerDeps {
   extract?: (request: ExtractionRequest) => Promise<ExtractionResponse>;
   /** Override API key presence detection; defaults to the env/OPENAI_API_KEY check. */
   hasApiKey?: () => boolean;
-  /** Override the rate limiter; defaults to checkRateLimit. */
-  checkLimit?: (key: string) => RateLimitResult;
-  /** Override client key derivation; defaults to clientKeyFromRequest. */
+  /** Override the quota limiter; defaults to the distributed consumeAiQuota. */
+  checkLimit?: (key: string) => QuotaDecision | Promise<QuotaDecision>;
+  /** Override client key derivation; defaults to trusted clientKeyFromRequest. */
   clientKey?: (request: Request) => string;
-  /** Environment source for the default key check; defaults to process.env. */
+  /** Clock override for deterministic quota messages/tests; defaults to Date.now. */
+  now?: () => number;
+  /** Environment source for the default key/gate/quota checks; defaults to process.env. */
   env?: Record<string, string | undefined>;
 }
 
@@ -614,14 +619,12 @@ function errorCodeOf(error: unknown): string | undefined {
 export function createExtractHandler(
   deps: ExtractHandlerDeps = {},
 ): (request: Request) => Promise<Response> {
-  const keyForRequest = deps.clientKey ?? clientKeyFromRequest;
-  const limitForKey = deps.checkLimit ?? ((key: string) => checkRateLimit(key));
+  const env = deps.env ?? process.env;
+  const keyForRequest = deps.clientKey ?? ((request: Request) => clientKeyFromRequest(request, env));
+  const now = deps.now ?? (() => Date.now());
   const hasApiKey =
     deps.hasApiKey ??
-    (() => {
-      const source = deps.env ?? process.env;
-      return typeof source.OPENAI_API_KEY === 'string' && source.OPENAI_API_KEY.trim() !== '';
-    });
+    (() => typeof env.OPENAI_API_KEY === 'string' && env.OPENAI_API_KEY.trim() !== '');
   const runExtraction = deps.extract ?? extractOrders;
   const usesInjectedExtraction = deps.extract !== undefined;
 
@@ -660,30 +663,57 @@ export function createExtractHandler(
       context: parsed.data.context,
     };
 
-    let limit: RateLimitResult;
-    try {
-      limit = limitForKey(keyForRequest(request));
-    } catch {
-      // The in-memory limiter should never throw; if it does, do not block intake.
-      limit = { allowed: true, retryAfterSeconds: 0 };
-    }
-    if (!limit.allowed) {
-      const retryAfterSeconds = Math.max(1, Math.ceil(limit.retryAfterSeconds || 1));
-      return errorResponse(429, 'rate_limited', HANDLER_MESSAGES.rateLimited, {
-        'Retry-After': String(retryAfterSeconds),
-      });
-    }
-
     if (!usesInjectedExtraction && !hasApiKey()) {
       return errorResponse(503, 'not_configured', HANDLER_MESSAGES.notConfigured);
     }
 
-    const accessCode = ((deps.env ?? process.env).AI_DEMO_ACCESS_CODE ?? '').trim();
+    // Emergency-only optional gate; the public demo remains ungated when unset.
+    // Check it before quota so rejected access-code attempts never consume budget.
+    const accessCode = (env.AI_DEMO_ACCESS_CODE ?? '').trim();
     if (accessCode) {
       const provided = (request.headers.get('x-demo-access-code') ?? '').trim();
       if (!provided || !secureEquals(accessCode, provided)) {
         return errorResponse(401, 'access_denied', HANDLER_MESSAGES.accessDenied);
       }
+    }
+
+    const nowMs = now();
+    let limit: QuotaDecision;
+    try {
+      limit = deps.checkLimit
+        ? await deps.checkLimit(keyForRequest(request))
+        : await consumeAiQuota({
+            visitorIdentifier: keyForRequest(request),
+            nowMs,
+            env,
+          });
+    } catch {
+      // Fail closed for AI only: never call the provider without a quota check.
+      // The rest of PowerBatch (manual entry, planning, negotiation, offline) is client-side.
+      return errorResponse(503, 'quota_unavailable', HANDLER_MESSAGES.quotaUnavailable);
+    }
+    if (!limit.allowed) {
+      const retryAfterSeconds = Math.max(1, Math.ceil(limit.retryAfterSeconds || 1));
+      const scope = limit.scope === 'global' ? 'global' : 'visitor';
+      const parsedRetryAt = limit.retryAt ? Date.parse(limit.retryAt) : Number.NaN;
+      const retryAtMs = Number.isFinite(parsedRetryAt) ? parsedRetryAt : nowMs + retryAfterSeconds * 1000;
+      const retryAt = new Date(retryAtMs).toISOString();
+      const config = getRateLimitConfig(env);
+      const message = quotaExhaustedMessage({
+        scope,
+        retryAfterSeconds,
+        retryAt,
+        config,
+        nowMs,
+      });
+      const body: ApiErrorBody = {
+        error: 'rate_limited',
+        message,
+        scope,
+        retryAfterSeconds,
+        retryAt,
+      };
+      return jsonResponse(body, 429, { 'Retry-After': String(retryAfterSeconds) });
     }
 
     let result: ExtractionResponse;
